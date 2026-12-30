@@ -48,6 +48,11 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/database.js
+          node --check js/app.js
+
       - name: Install Capacitor
         run: npm install --no-audit --no-fund
 
