@@ -3132,15 +3132,17 @@ function resolveCloudConflict(choice) {
   }
   if (choice === "device") {
     _db = normalizeDB(local);
+    const chosenSnapshot = normalizeDB(JSON.parse(JSON.stringify(_db)));
     _remoteSync.baseJSON = stableJSON(remote);
     _remoteSync.pendingRemote = _remoteSync.pendingLocal = null;
     localStorage.setItem(DB_KEY, JSON.stringify(_db));
-    _remoteSync.ref.set(_db).then(() => {
-      _remoteSync.baseJSON = stableJSON(_db);
+    _remoteSync.ref.set(chosenSnapshot).then(() => {
+      _remoteSync.baseJSON = stableJSON(chosenSnapshot);
       _remoteSync.enabled = true;
       _attachAccountListener();
+      if (stableJSON(_db) !== _remoteSync.baseJSON) pushRemoteDB();
       notifyCloudStatus("synced");
-    }).catch(err => { console.error("Cloud conflict resolution failed:", err); notifyCloudStatus("error"); });
+    }).catch(err => { console.error("Cloud conflict resolution failed:", err); _remoteSync.enabled = false; notifyCloudStatus("error"); });
     return true;
   }
   return false;
