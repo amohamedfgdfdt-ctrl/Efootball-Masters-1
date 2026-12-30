@@ -185,8 +185,23 @@ td{color:var(--me-text)}
 }
 
 /* Tournament management refresh */
-.eftm-nav{position:relative;display:flex;align-items:center;justify-content:space-around;gap:4px;overflow:visible}
-.eftm-nav-item{border:0;background:transparent;font:inherit;cursor:pointer}
+.eftm-nav{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:1000;width:100%;max-width:none;height:calc(64px + env(safe-area-inset-bottom));padding:7px 6px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-around;gap:2px;overflow:visible;transform:none;border-radius:0;}
+.eftm-nav-item{flex:1 1 0;min-width:0;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;border:0;background:transparent;color:var(--me-muted);font:inherit;font-size:10px;line-height:1.2;white-space:normal;cursor:pointer;touch-action:manipulation}
+.eftm-nav-item .nav-icon{font-size:19px;line-height:1}
+.eftm-nav-item .nav-label{display:block;max-width:100%;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.eftm-nav-item.active{color:var(--me-accent)}
+.eftm-nav-item:focus-visible,.eftm-more-menu a:focus-visible{outline:2px solid var(--me-accent);outline-offset:2px;border-radius:8px}
+.eftm-more-trigger{appearance:none}
+.eftm-more-menu{position:absolute;z-index:1001;inset-inline-end:8px;bottom:calc(100% + 8px);min-width:190px;max-width:min(260px,calc(100vw - 24px));padding:8px;border:1px solid var(--me-border);border-radius:14px;background:var(--me-surface);box-shadow:0 14px 38px rgba(0,0,0,.32);display:grid;gap:5px}
+.eftm-more-menu a{display:block;padding:12px 14px;border-radius:9px;color:var(--me-text);font-size:14px;font-weight:750}
+.eftm-more-menu a:active{background:var(--me-surface-3)}
+.eftm-more-menu[hidden]{display:none!important}
+@media(min-width:820px){
+  .eftm-nav{top:0;bottom:auto;height:64px;padding:6px max(18px,calc((100vw - 1120px)/2));border-radius:0 0 16px 16px}
+  body{padding-top:78px!important;padding-bottom:20px!important}
+  .eftm-nav-item{flex:0 1 auto;min-width:100px;flex-direction:row;gap:7px;padding-inline:14px;font-size:12px}
+  .eftm-nav-item .nav-label{font-size:12px}
+}
 .eftm-more-menu{position:absolute;z-index:90;inset-inline-end:8px;bottom:calc(100% + 8px);min-width:170px;padding:8px;border:1px solid var(--me-border);border-radius:14px;background:var(--me-surface);box-shadow:var(--me-shadow);display:grid;gap:5px}
 .eftm-more-menu[hidden],.manage-more-menu[hidden],.share-tournament-menu[hidden]{display:none}
 .eftm-more-menu a,.manage-more-menu button,.share-tournament-menu button{padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--me-text);text-align:start;text-decoration:none;font:inherit}
@@ -263,3 +278,29 @@ td{color:var(--me-text)}
 .group-join-row{display:flex;gap:8px}
 .group-join-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--me-border);border-radius:10px;background:var(--me-surface-2);color:var(--me-text);font:inherit;letter-spacing:1px;text-transform:uppercase}
 @media(max-width:480px){.group-panel-head{align-items:flex-start;flex-direction:column;gap:3px}.group-join-row{flex-direction:column}.group-code-line b{font-size:19px}}
+
+
+/* Mobile layout guardrails: prevent narrow Android WebViews from compressing cards. */
+#app{width:100%;max-width:1120px;margin-inline:auto;min-width:0}
+.eftm-view,.eftm-view>*{min-width:0}
+.eftm-view{width:100%;max-width:100%;overflow-wrap:anywhere}
+.card,.feed-hero,.home-current-card,.home-next-card,.home-top-three,.stat-card{min-width:0;max-width:100%}
+.grid,.grid-2,.grid-3,.mini-tile-grid,.feed-stats-strip{min-width:0}
+.grid-2,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eftm-topbar{min-width:0;flex-wrap:wrap}
+.eftm-topbar>*{min-width:0}
+button,a{touch-action:manipulation}
+@media(max-width:420px){
+  #app{padding-inline:12px}
+  .page-header{gap:8px;min-width:0}
+  .page-title{font-size:clamp(21px,6vw,28px);overflow-wrap:anywhere}
+  .card{padding:14px}
+  .grid-2,.grid-3{gap:9px}
+  .stat-card{padding:11px}
+  .eftm-nav-item{padding-inline:1px}
+  .eftm-nav-item .nav-label{font-size:9px}
+}
+@media(max-width:360px){
+  .grid-2,.grid-3{grid-template-columns:minmax(0,1fr)}
+  .feed-stats-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

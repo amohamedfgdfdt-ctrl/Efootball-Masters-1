@@ -826,7 +826,40 @@ function buildNav(){
       <span class="nav-icon">${EFTM_UI.NAV_ICONS[it.key]}</span><span class="nav-label">${it.label}</span>
     </a>`).join("");
   nav.innerHTML += '<button type="button" class="eftm-nav-item eftm-more-trigger">⋯ <span class="nav-label">المزيد</span></button><div class="eftm-more-menu" hidden><a href="#/history">السجل</a><a href="#/halloffame">قاعة المشاهير</a><a href="#/settings">الإعدادات</a></div>';
-  nav.addEventListener("click",e=>{const b=e.target.closest(".eftm-more-trigger");if(b){const m=nav.querySelector(".eftm-more-menu");m.hidden=!m.hidden;return;}if(e.target.closest(".eftm-more-menu a"))nav.querySelector(".eftm-more-menu").hidden=true;});
+  const moreButton=nav.querySelector(".eftm-more-trigger");
+  const moreMenu=nav.querySelector(".eftm-more-menu");
+  moreButton.setAttribute("aria-haspopup","true");
+  moreButton.setAttribute("aria-expanded","false");
+  moreButton.setAttribute("aria-controls","eftm-more-menu");
+  moreMenu.id="eftm-more-menu";
+  nav.addEventListener("click",e=>{
+    const target=e.target instanceof Element?e.target:null;
+    if(!target)return;
+    const trigger=target.closest(".eftm-more-trigger");
+    if(trigger){
+      const open=moreMenu.hidden;
+      moreMenu.hidden=!open;
+      trigger.setAttribute("aria-expanded",String(open));
+      return;
+    }
+    if(target.closest(".eftm-more-menu a")){
+      moreMenu.hidden=true;
+      moreButton.setAttribute("aria-expanded","false");
+    }
+  });
+  document.addEventListener("click",e=>{
+    if(!nav.contains(e.target)&&!moreMenu.hidden){
+      moreMenu.hidden=true;
+      moreButton.setAttribute("aria-expanded","false");
+    }
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&!moreMenu.hidden){
+      moreMenu.hidden=true;
+      moreButton.setAttribute("aria-expanded","false");
+      moreButton.focus();
+    }
+  });
   return nav;
 }
 function updateNavActive(view){
