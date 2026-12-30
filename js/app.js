@@ -21,7 +21,10 @@
   --------------------------------------------------------------------- */
   function applySavedTheme() {
     const db = DB.loadDB();
-    document.documentElement.setAttribute("data-mode", db.settings.theme || "dark");
+    const mode = db.settings.theme || "dark";
+    document.documentElement.setAttribute("data-mode", mode);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = mode === "light" ? "#F3F5F8" : "#10141D";
   }
 
   function toggleTheme() {
@@ -1106,8 +1109,11 @@ function show(view){
 function init(params){
   const action = params.get("action");
   const id = params.get("id");
+  const ongoing = DB.ongoingTournaments().slice().sort((a,b) => b.createdAt - a.createdAt);
   if (id) { openManage(id); return; }
   if (action === "resume") { show("resume"); renderResume(); return; }
+  if (!action && ongoing.length) { openManage(ongoing[0].id); return; }
+  if (action === "new" && ongoing.length) { show("resume"); renderResume(); return; }
   show("create"); initCreateForm();
 }
 
@@ -2185,9 +2191,28 @@ const ViewStatistics = (function(){
     paintGlobal(globalStats);
   }
   function paintGlobal(list){
-    document.getElementById("global-stats").innerHTML = list.length
-      ? list.map(statCard).join("")
-      : `<div class="empty-state"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><path d="M4 12h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 12v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6Z"/></svg></span>لا توجد بيانات كافية بعد</div>`;
+    const host = document.getElementById("global-stats");
+    if (!list.length) {
+      host.innerHTML = `<div class="empty-state"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><path d="M4 12h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 12v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6Z"/></svg></span>لا توجد بيانات كافية بعد</div>`;
+      return;
+    }
+    const searching = !!document.getElementById("stats-search").value.trim();
+    const groups = [
+      {id:"records",title:"سجلات اللاعبين",start:0,end:16},
+      {id:"overview",title:"ملخص البطولات والأرقام العامة",start:16,end:24},
+      {id:"rates",title:"معدلات الأداء",start:24,end:27},
+      {id:"highlights",title:"المواجهات والإنجازات",start:27,end:40},
+    ];
+    const indexed = list.map(stat => ({stat,index:globalStats.indexOf(stat)}));
+    host.innerHTML = groups.map(group => {
+      const cards = indexed.filter(item => item.index >= group.start && item.index < group.end);
+      if (!cards.length) return "";
+      const open = searching || group.id === "overview";
+      return `<details class="stats-group" ${open ? "open" : ""}>
+        <summary><span>${group.title}</span><span class="stats-group-count">${cards.length}</span></summary>
+        <div class="stats-group-grid">${cards.map(item => statCard(item.stat)).join("")}</div>
+      </details>`;
+    }).join("");
   }
   
   document.getElementById("stats-search").oninput = (e) => {
@@ -2793,6 +2818,10 @@ document.addEventListener("DOMContentLoaded", () => {
   renderRoute();
   maybeShowBackupReminder();
   EFTM_DB.initCloudSyncIfConfigured();
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .catch(error => console.warn("Offline cache registration failed:", error));
+  }
 });
 
 // Since there's no account or server sync, the only copy of a person's

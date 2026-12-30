@@ -1,0 +1,20 @@
+{
+  "name": "eFootball Masters",
+  "short_name": "EF Masters",
+  "description": "إدارة بطولات eFootball",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10141D",
+  "theme_color": "#10141D",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

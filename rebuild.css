@@ -134,3 +134,52 @@ td{color:var(--me-text)}
   #view-create form>.btn-block{grid-column:2;grid-row:2;align-self:start;position:static}
 }
 @media(prefers-reduced-motion:reduce){.mini-tile,.btn{transition:none!important}}
+
+
+/* =====================================================================
+   Reliability + mobile UX corrections
+   ===================================================================== */
+#eftm-nav-host{position:relative;z-index:60}
+.eftm-nav{background:var(--me-bg)!important;background-color:var(--me-bg)!important;border-color:var(--me-border)!important;backdrop-filter:blur(18px) saturate(125%);overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.eftm-nav::-webkit-scrollbar{display:none}
+.eftm-nav-item{flex:0 0 auto;min-width:max-content;white-space:nowrap;padding-inline:12px}
+.eftm-nav-item .nav-label{display:block;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;line-height:1.2}
+.eftm-topbar{position:relative;z-index:2}
+.page-header{scroll-margin-top:88px}
+@media(min-width:820px){
+  body{padding-top:86px!important}
+  .eftm-nav{height:64px;justify-content:flex-start;gap:6px;padding-inline:max(18px,calc((100vw - 1120px)/2));}
+  .eftm-nav-item{min-width:max-content;padding-inline:14px;font-size:12px}
+}
+@media(max-width:819px){
+  .eftm-nav{background:var(--me-bg)!important;box-shadow:0 -8px 28px rgba(0,0,0,.16)!important}
+  .eftm-nav-item{padding-inline:9px;font-size:9px}
+}
+/* Visible horizontal scrolling for wide standings tables. */
+#board-capture .table-scroll,#tab-standings .table-scroll,#rankings-card .table-scroll{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--me-teal) var(--me-surface-3);overscroll-behavior-inline:contain}
+#board-table,.standings-table{min-width:660px}
+#board-capture .table-scroll::after,#tab-standings .table-scroll::after,#rankings-card .table-scroll::after{content:"↔ اسحب أفقيًا لعرض باقي الأعمدة";display:block;position:sticky;inset-inline-start:0;width:max-content;max-width:100%;margin:8px 10px;padding:5px 9px;border:1px solid var(--me-border);border-radius:8px;background:var(--me-surface-3);color:var(--me-muted);font-size:10px;font-weight:750;pointer-events:none}
+/* Statistics are grouped into expandable sections instead of one long wall. */
+#global-stats{display:block}
+.stats-group{margin:0 0 11px;border:1px solid var(--me-border);border-radius:15px;background:var(--me-surface);overflow:hidden}
+.stats-group>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;cursor:pointer;list-style:none;color:var(--me-text);font-size:13px;font-weight:850}
+.stats-group>summary::-webkit-details-marker{display:none}
+.stats-group>summary::after{content:"＋";color:var(--me-teal);font-size:15px;font-weight:800}
+.stats-group[open]>summary::after{content:"−"}
+.stats-group[open]>summary{border-bottom:1px solid var(--me-border)}
+.stats-group-count{margin-inline-start:auto;color:var(--me-muted);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.stats-group-grid .stat-card{min-width:0;min-height:92px;padding:12px}
+.stats-group-grid .stat-card .label,.stats-group-grid .stat-card .value,.stats-group-grid .stat-card .sub{overflow-wrap:anywhere}
+.stats-group-grid .stat-card .value{font-size:clamp(16px,3.5vw,20px)}
+.app-download-card{display:flex;align-items:center;justify-content:space-between;gap:16px;border-color:color-mix(in srgb,var(--me-accent) 32%,var(--me-border))}
+.app-download-copy{display:flex;align-items:center;gap:12px;min-width:0}
+.app-download-copy .page-sub{margin:5px 0 0;max-width:460px}
+.app-download-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:13px;background:color-mix(in srgb,var(--me-accent) 14%,transparent);color:var(--me-accent);font-size:22px;font-weight:900}
+.app-download-btn{white-space:nowrap;flex:0 0 auto;text-decoration:none}
+@media(max-width:600px){
+  .stats-group-grid{gap:8px;padding:9px}
+  .stats-group-grid .stat-card{min-height:86px;padding:10px}
+  .app-download-card{align-items:stretch;flex-direction:column}
+  .app-download-btn{width:100%;justify-content:center}
+}
