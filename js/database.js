@@ -3071,7 +3071,7 @@ function _attachAccountListener() {
 }
 function _startAccountSync(uid) {
   _remoteSync.ref = firebase.database().ref("eftm_users/" + uid + "/db");
-  _remoteSync.ref.once("value").then(snap => {
+  _remoteSync.ref.once("value").then(async snap => {
     const local = normalizeDB(_db || loadDB());
     const rawRemote = snap.val();
     const remote = rawRemote ? normalizeDB(rawRemote) : null;
@@ -3092,15 +3092,23 @@ function _startAccountSync(uid) {
       _db = local;
       _remoteSync.baseJSON = stableJSON(rawRemote || null);
       if (hasUserData(local)) {
-        _remoteSync.ref.set(local).then(() => { _remoteSync.baseJSON = stableJSON(local); })
-          .catch(err => { console.error("Cloud seed failed:", err); notifyCloudStatus("error"); });
+        // Finish the initial seed before attaching the listener, otherwise the
+        // listener could read the old empty value and replace the local copy.
+        _remoteSync.justSavedLocally = true;
+        await _remoteSync.ref.set(local);
+        _remoteSync.baseJSON = stableJSON(local);
+        _remoteSync.justSavedLocally = false;
       }
     }
     _remoteSync.enabled = true;
     _attachAccountListener();
     notifyCloudStatus("synced");
     if (typeof renderRoute === "function") renderRoute();
-  }).catch(err => { console.error("Cloud sync read failed:", err); notifyCloudStatus("error"); });
+  }).catch(err => {
+    _remoteSync.justSavedLocally = false;
+    console.error("Cloud sync read/seed failed:", err);
+    notifyCloudStatus("error");
+  });
 }
 function resolveCloudConflict(choice) {
   if (!_remoteSync.ref || !_remoteSync.pendingRemote || !_remoteSync.pendingLocal) return false;
