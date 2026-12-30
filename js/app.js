@@ -1402,7 +1402,7 @@ function openDeletePlayersModal(){
   overlay.innerHTML = `
     <div class="cel-content card" style="text-align:right;max-width:440px;max-height:82vh;overflow-y:auto;">
       <h2 style="font-size:22px;display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg> حذف لاعبين</h2>
-      <p class="page-sub" style="margin-top:6px;">اختر لاعبًا أو أكثر لحذفهم نهائيًا. الحذف لا يمكن التراجع عنه.</p>
+      <p class="page-sub" style="margin-top:6px;">أرشف لاعبًا لإخفائه من قوائم الاختيار مع الاحتفاظ بنتائجه ونقاطه وسجل مبارياته.</p>
       <div id="delete-players-search-wrap" style="margin-top:12px;">
         <input type="text" id="delete-players-search" placeholder="ابحث عن لاعب...">
       </div>
@@ -1411,7 +1411,7 @@ function openDeletePlayersModal(){
       </div>
       <div style="display:flex;gap:8px;margin-top:16px;">
         <button class="btn btn-ghost btn-block" id="delete-players-cancel">إلغاء</button>
-        <button class="btn btn-danger btn-block" id="delete-players-confirm" ${allPl.length?'':'disabled'}>حذف المحدد (<span id="delete-players-count">0</span>)</button>
+        <button class="btn btn-danger btn-block" id="delete-players-confirm" ${allPl.length?'':'disabled'}>أرشفة المحدد (<span id="delete-players-count">0</span>)</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -1448,13 +1448,13 @@ function openDeletePlayersModal(){
 
     const involvedInTournaments = checkedIds.some(id => DB.tournamentsInvolvingPlayer(id).length > 0);
     const warning = involvedInTournaments
-      ? `تنبيه: بعض اللاعبين المحددين موجودون ضمن بطولات (جارية أو منتهية). حذفهم هيشيلهم من قوائم اللاعبين وأي مباريات لسه ملعبتش، لكن النتائج المسجّلة هتفضل زي ما هي.\n\n`
+      ? "سيتم إخفاء اللاعبين من قوائم الاختيار فقط، مع الاحتفاظ بجميع النتائج والنقاط والمباريات المسجلة.\\n\\n"
       : "";
-    const sure = confirm(`${warning}هل أنت متأكد من حذف ${checkedIds.length} لاعب نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`);
+    const sure = confirm(`${warning}هل تريد أرشفة ${checkedIds.length} لاعب؟`);
     if (!sure) return;
 
-    checkedIds.forEach(id => DB.deletePlayer(id));
-    UI.toast(`تم حذف ${checkedIds.length} لاعب`, "🗑");
+    checkedIds.forEach(id => DB.archivePlayer(id));
+    UI.toast(`تمت أرشفة ${checkedIds.length} لاعب مع الاحتفاظ بسجلهم`, "📦");
     close();
 
     // refresh whichever selection UI is currently on screen
@@ -2439,7 +2439,28 @@ const ViewSettings = (function(){
     }
 
     if (status === "connecting") {
-      host.innerHTML = `<p class="page-sub">${UI.glyphIcon("☁️",14)} جاري تسجيل الدخول ومزامنة بياناتك...</p>`;
+      host.innerHTML = `<p class="page-sub">${UI.glyphIcon("☁️",14)} جاري تسجيل الدخول وفحص النسختين قبل المزامنة...</p>`;
+      return;
+    }
+
+    if (status === "conflict") {
+      host.innerHTML = `
+        <div class="page-sub" style="margin-bottom:10px;">وجدنا بيانات مختلفة على هذا الجهاز وفي السحابة. لم نستبدل أي نسخة. اختر النسخة التي تريد اعتمادها.</div>
+        <div style="display:grid;gap:8px;">
+          <button class="btn btn-primary btn-block" id="cloud-use-device">الاحتفاظ ببيانات هذا الجهاز ورفعها</button>
+          <button class="btn btn-block" id="cloud-use-remote">استعادة بيانات السحابة على هذا الجهاز</button>
+        </div>`;
+      document.getElementById("cloud-use-device").onclick = () => {
+        if (!confirm("سيتم اعتماد بيانات هذا الجهاز كنسخة الحساب السحابية، مع حفظ نسخة احتياطية محلية. متابعة؟")) return;
+        if (DB.resolveCloudConflict("device")) UI.toast("تم اعتماد بيانات الجهاز وبدء المزامنة", "☁️");
+      };
+      document.getElementById("cloud-use-remote").onclick = () => {
+        if (!confirm("سيتم استبدال بيانات هذا الجهاز بنسخة السحابة، مع حفظ نسخة الجهاز الحالية احتياطيًا. متابعة؟")) return;
+        if (DB.resolveCloudConflict("cloud")) {
+          UI.toast("تمت استعادة بيانات السحابة", "☁️");
+          if (typeof renderRoute === "function") renderRoute();
+        }
+      };
       return;
     }
 
