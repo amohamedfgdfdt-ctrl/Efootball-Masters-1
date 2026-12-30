@@ -2448,7 +2448,7 @@ const ViewSettings = (function(){
         <p class="page-sub">اربط الموقع بحساب جوجل عشان بياناتك تتزامن أوتوماتيك بين كل أجهزتك. الخطوة دي اختيارية تمامًا — من غيرها الموقع شغال محليًا زي ما هو.</p>
         <button class="btn btn-sm btn-primary" id="cloud-setup-btn" style="margin-top:8px;">${UI.glyphIcon("⚙️",14)} إعداد المزامنة السحابية</button>
         <div id="cloud-setup-form" style="display:none; margin-top:12px;">
-          <p class="page-sub" style="margin-bottom:6px;">الصق هنا إعدادات Firebase (firebaseConfig) اللي هتاخدها من لوحة تحكم مشروعك:</p>
+          <p class="page-sub" style="margin-bottom:6px;">الصق إعدادات Firebase من Project settings، وأضف databaseURL كما هو ظاهر في Realtime Database → Data إذا لم يكن موجودًا في الإعدادات:</p>
           <textarea id="cloud-config-input" rows="6" style="width:100%; font-family:monospace; font-size:12px;" placeholder='{"apiKey": "...", "authDomain": "...", "databaseURL": "...", "projectId": "...", ...}'></textarea>
           <button class="btn btn-sm btn-primary btn-block" id="cloud-config-save" style="margin-top:8px;">حفظ وتفعيل</button>
         </div>`;
@@ -2464,7 +2464,7 @@ const ViewSettings = (function(){
           try { parsed = Function('"use strict"; return (' + raw + ")")(); }
           catch (e2) { UI.toast("صيغة الإعدادات مش صحيحة", "⚠️"); return; }
         }
-        if (!parsed || !parsed.apiKey) { UI.toast("الإعدادات ناقصة — تأكد إنك نسخت الكود كامل", "⚠️"); return; }
+        if (!parsed || !parsed.apiKey || !parsed.authDomain || !parsed.projectId || !parsed.databaseURL) { UI.toast("الإعدادات ناقصة — تأكد من apiKey و authDomain و projectId و databaseURL", "⚠️"); return; }
         DB.setFirebaseConfig(parsed);
         UI.toast("تم الحفظ — جاري التفعيل", "☁️");
         DB.initCloudSyncIfConfigured();
