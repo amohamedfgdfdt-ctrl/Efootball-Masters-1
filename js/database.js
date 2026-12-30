@@ -3597,6 +3597,9 @@ function createTournament(cfg) {
     qualifiersPerGroup: null, // set for type === 'cup'
     standingsHistory: [], // snapshots for rank-change arrows
     status: "ongoing",
+    organizerUid: getCloudUser()?.uid || null,
+    groupCode: null,
+    withdrawnPlayerIds: [],
     createdAt: Date.now(),
     completedAt: null,
     awards: null,
@@ -3636,6 +3639,48 @@ function ongoingTournaments() {
 
 function completedTournaments() {
   return loadDB().tournaments.filter(t => t.status === "completed").sort((a, b) => b.completedAt - a.completedAt);
+}
+
+function duplicateTournament(id){
+  const source=getTournament(id);if(!source)return null;
+  return createTournament({name:source.name+" (نسخة)",logo:source.logo,type:source.type,leagueId:source.leagueId,customLeagueName:source.customLeagueName,legMode:source.legMode,pointsSystem:JSON.parse(JSON.stringify(source.pointsSystem||{win:3,draw:1,loss:0})),playerIds:source.playerIds.filter(pid=>pid!=="__BYE__"),groupSize:source.groups?.[0]?.playerIds?.length||4,qualifiersPerGroup:source.qualifiersPerGroup||2});
+}
+function withdrawPlayerFromTournament(tournamentId,playerId){
+  const t=getTournament(tournamentId);if(!t||!t.playerIds.includes(playerId))return false;
+  t.withdrawnPlayerIds=Array.isArray(t.withdrawnPlayerIds)?t.withdrawnPlayerIds:[];
+  if(t.withdrawnPlayerIds.includes(playerId))return true;
+  t.withdrawnPlayerIds.push(playerId);
+  const affected=t.matches.filter(m=>!m.played&&(m.homeId===playerId||m.awayId===playerId));
+  affected.forEach(m=>recordResult(t.id,m.id,m.homeId===playerId?0:3,m.awayId===playerId?0:3));
+  saveDB();return true;
+}
+function addLatePlayerToTournament(tournamentId,playerId){
+  const t=getTournament(tournamentId);if(!t||t.status!=="ongoing"||t.playerIds.includes(playerId)||!getPlayer(playerId))return false;
+  const active=t.playerIds.filter(id=>id!=="__BYE__"&&!(t.withdrawnPlayerIds||[]).includes(id));
+  if(t.type==="league"){
+    const start=t.matches.reduce((max,m)=>Math.max(max,m.round||0),0)+1;t.playerIds.push(playerId);
+    active.forEach((opponent,index)=>t.matches.push({id:uid("m"),round:start+index,homeId:playerId,awayId:opponent,homeGoals:null,awayGoals:null,played:false,leg:1,lateJoin:true}));
+  }else if(t.type==="cup"){
+    const gi=t.groups.reduce((best,g,i)=>g.playerIds.length<t.groups[best].playerIds.length?i:best,0),group=t.groups[gi];
+    const start=t.matches.filter(m=>m.stage==="group").reduce((max,m)=>Math.max(max,m.round||0),0)+1;
+    t.playerIds.push(playerId);group.playerIds.push(playerId);
+    t.matches=t.matches.filter(m=>m.stage!=="knockout");
+    group.playerIds.filter(id=>id!==playerId).forEach((opponent,index)=>t.matches.push({id:uid("m"),round:start+index,homeId:playerId,awayId:opponent,homeGoals:null,awayGoals:null,played:false,leg:1,stage:"group",groupIndex:gi,lateJoin:true}));
+    t.knockoutChampion=null;t.knockoutRunnerUp=null;
+  }else return false;
+  saveDB();return true;
+}
+function computeRivalryStats(playerId){
+  const tally={};loadDB().tournaments.forEach(t=>t.matches.filter(m=>m.played&&!m.cancelled).forEach(m=>{
+    if(m.homeId!==playerId&&m.awayId!==playerId)return;
+    const opponentId=m.homeId===playerId?m.awayId:m.homeId;
+    if(!opponentId||opponentId==="__BYE__")return;
+    const mine=m.homeId===playerId?m.homeGoals:m.awayGoals, theirs=m.homeId===playerId?m.awayGoals:m.homeGoals;
+    const row=tally[opponentId]||(tally[opponentId]={winsAgainstMe:0,myWins:0,draws:0,played:0});
+    row.played++;if(mine>theirs)row.myWins++;else if(mine<theirs)row.winsAgainstMe++;else row.draws++;
+  }));
+  const rows=Object.keys(tally).map(id=>({playerId:id,...tally[id]}));
+  return {mostBeatsMe:rows.filter(r=>r.winsAgainstMe).sort((a,b)=>b.winsAgainstMe-a.winsAgainstMe)[0]||null,mostIBeat:rows.filter(r=>r.myWins).sort((a,b)=>b.myWins-a.myWins)[0]||null};
 }
 
 function deleteTournament(id) {
@@ -4353,9 +4398,9 @@ window.EFTM_DB = {
   getFirebaseConfig, setFirebaseConfig, clearFirebaseConfig,
   signInWithGoogle, signOutCloud, getCloudUser, onCloudStatusChange, initCloudSyncIfConfigured, resolveCloudConflict,
   createPlayer, getPlayer, allPlayers, archivePlayer, deletePlayer, tournamentsInvolvingPlayer, addXP, checkAchievements,
-  createTournament, getTournament, ongoingTournaments, completedTournaments, deleteTournament, knockoutWinner,
+  createTournament, duplicateTournament, addLatePlayerToTournament, withdrawPlayerFromTournament, computeRivalryStats, getTournament, ongoingTournaments, completedTournaments, deleteTournament, knockoutWinner,
   tieMatches, tieAggregate, tieWinner,
-  recordResult, clearResult, computeStandings, computeGroupStandings, isGroupStageComplete, completeTournament,
+  recordResult, clearResult, recomputeCareerStatsForTournament, computeStandings, computeGroupStandings, isGroupStageComplete, completeTournament,
   createSeason, getSeason, allSeasons, seasonTournaments, computeSeasonStandings, completeSeason,
   computeGlobalStatistics, computeTournamentStatistics, defaultCupSettings, computeHomeDashboard,
   computeWinProbabilities, ensureMatchPrediction, liveMatchPrediction, computePlayerMuseum, computePlayerCardRating,

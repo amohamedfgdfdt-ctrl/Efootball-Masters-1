@@ -687,12 +687,13 @@
       const t = DB.findTeam(player.teamCatalog, player.teamId);
       if (t) { colors = t.colors; seed = t.id; flag = t.flag || null; }
     }
-    return { label: teamLabel(player), colors, seed, flag };
+    return { label: teamLabel(player), colors, seed, flag, photo: typeof player.avatar==="string"&&player.avatar.startsWith("data:image/")?player.avatar:null };
   }
 
   /* National teams (World Cup / Euro) show their real flag; everything
      else shows the generated crest. */
   function teamMarkSVG(v, sizePx) {
+    if(v.photo){const size=sizePx||24;return `<img class="eftm-player-photo" src="${v.photo}" alt="" width="${size}" height="${size}" loading="lazy">`;}
     if (v.flag) {
       const size = sizePx || 24;
       return `<span class="eftm-flag" style="font-size:${Math.round(size*0.82)}px;line-height:1;display:inline-block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))">${v.flag}</span>`;
@@ -817,9 +818,6 @@ function buildNav(){
     { key: "tournament", label: "البطولة" },
     { key: "leaderboard", label: "الترتيب" },
     { key: "statistics", label: "الإحصائيات" },
-    { key: "history", label: "السجل" },
-    { key: "halloffame", label: "قاعة المشاهير" },
-    { key: "settings", label: "الإعدادات" },
   ];
   const nav = document.createElement("nav");
   nav.className = "eftm-nav";
@@ -827,10 +825,14 @@ function buildNav(){
     <a href="#/${it.key}" class="eftm-nav-item" data-view="${it.key}">
       <span class="nav-icon">${EFTM_UI.NAV_ICONS[it.key]}</span><span class="nav-label">${it.label}</span>
     </a>`).join("");
+  nav.innerHTML += '<button type="button" class="eftm-nav-item eftm-more-trigger">⋯ <span class="nav-label">المزيد</span></button><div class="eftm-more-menu" hidden><a href="#/history">السجل</a><a href="#/halloffame">قاعة المشاهير</a><a href="#/settings">الإعدادات</a></div>';
+  nav.addEventListener("click",e=>{const b=e.target.closest(".eftm-more-trigger");if(b){const m=nav.querySelector(".eftm-more-menu");m.hidden=!m.hidden;return;}if(e.target.closest(".eftm-more-menu a"))nav.querySelector(".eftm-more-menu").hidden=true;});
   return nav;
 }
 function updateNavActive(view){
-  document.querySelectorAll(".eftm-nav-item").forEach(a => a.classList.toggle("active", a.dataset.view === view));
+  const primary=["home","tournament","leaderboard","statistics"];
+  document.querySelectorAll(".eftm-nav-item[data-view]").forEach(a=>a.classList.toggle("active",a.dataset.view===view));
+  const more=document.querySelector(".eftm-more-trigger");if(more)more.classList.toggle("active",!primary.includes(view));
 }
 
 function parseHash(){
@@ -1068,21 +1070,14 @@ const ViewHome = (function(){
   }
 
   function renderHomeFeed(){
-    const dash = EFTM_DB.computeHomeDashboard();
-
-    document.getElementById("home-live-status").textContent = dash.currentTournament
-      ? `🔴 ${dash.currentTournament.name} جارية الآن`
-      : "لا توجد بطولة نشطة";
-
-    const cards = [
-      heroCard(dash),
-      statsStrip(dash),
-      leaderCard(dash),
-      milestoneCard(),
-      lastMatchCard(dash),
-    ].filter(Boolean);
-
-    document.getElementById("home-feed").innerHTML = cards.join("");
+    const DB=EFTM_DB,UI=EFTM_UI,dash=DB.computeHomeDashboard();
+    const current=dash.currentTournament?DB.getTournament(dash.currentTournament.id):null;
+    document.getElementById("home-live-status").textContent=current?`🔴 ${current.name} جارية الآن`:"لا توجد بطولة نشطة";
+    if(!current){document.getElementById("home-feed").innerHTML=`<div class="feed-hero home-empty-hero"><div class="feed-card-head"><h3>ابدأ بطولة أصحابك</h3></div><p>أضف اللاعبين، أنشئ البطولة، ثم سجّل النتائج وتابع الترتيب.</p><a class="btn btn-primary" href="#/tournament?action=new">إنشاء بطولة جديدة</a></div>`;return;}
+    const standings=current.type==="cup"?DB.computeGroupStandings(current,0):DB.computeStandings(current);
+    const top=standings.slice(0,3),next=current.matches.find(m=>!m.played&&!m.isBye&&m.homeId&&m.awayId);
+    const name=id=>{const p=DB.getPlayer(id);return p?UI.escapeHtml(p.name):"—";};
+    document.getElementById("home-feed").innerHTML=`<section class="feed-hero home-current-card"><div class="feed-card-head"><h3>${UI.escapeHtml(current.name)}</h3><span class="badge badge-live">بطولة جارية</span></div><div class="home-progress-line"><span>${current.matches.filter(m=>m.played).length} مباراة مكتملة</span><span>${current.matches.filter(m=>!m.isBye).length} إجمالي المباريات</span></div><a class="btn btn-primary" href="#/tournament?id=${current.id}">فتح البطولة</a></section><section class="feed-card home-next-card"><div class="feed-card-head"><h3>المباراة القادمة</h3><span class="page-sub">${next?(next.stage==="knockout"?"دور إقصائي":`الجولة ${next.round}`):"لا توجد مباريات متبقية"}</span></div>${next?`<div class="home-next-match"><span>${name(next.homeId)}</span><b>VS</b><span>${name(next.awayId)}</span></div>`:`<p class="page-sub">تم تسجيل كل مباريات البطولة.</p>`}</section><section class="feed-card home-top-three"><div class="feed-card-head"><h3>أول 3 في الترتيب</h3><a class="link" href="#/leaderboard?id=${current.id}">عرض الترتيب</a></div>${top.length?top.map((r,i)=>{const p=DB.getPlayer(r.id);return `<div class="home-rank-row"><b class="home-rank-number">${i+1}</b>${p?UI.teamBadge(p,24):""}<span>${name(r.id)}</span><strong>${r.pts} نقطة</strong></div>`;}).join(""):`<p class="page-sub">لا توجد نتائج كافية لعرض الترتيب.</p>`}</section>`;
   }
 
   function init(params){
@@ -1288,22 +1283,43 @@ function initCreateForm(){
     } else {
       team = document.getElementById("new-player-team").value.trim();
     }
-    const avatar = AVATARS[Math.floor(Math.random()*AVATARS.length)];
-    const p = DB.createPlayer({ name, team, avatar, teamCatalog, teamId });
-    selectedPlayerIds.push(p.id);
-    document.getElementById("new-player-name").value = "";
-    document.getElementById("new-player-team").value = "";
-    if (pickerActive) {
-      document.querySelectorAll("#team-picker-grid .choice.selected").forEach(x => x.classList.remove("selected"));
-      selectedTeamId = null;
-    }
-    renderExistingPlayers("existing-players-grid", "player-search", selectedPlayerIds, updateSelectedUI);
-    updateSelectedUI();
-    UI.toast(`تمت إضافة ${name}`, "✅");
+    const photoInput=document.getElementById("new-player-photo"),file=photoInput?.files?.[0];
+    const finishCreate=avatar=>{
+      const p=DB.createPlayer({name,team,avatar,teamCatalog,teamId});selectedPlayerIds.push(p.id);
+      document.getElementById("new-player-name").value="";document.getElementById("new-player-team").value="";
+      if(photoInput)photoInput.value="";
+      if(pickerActive){document.querySelectorAll("#team-picker-grid .choice.selected").forEach(x=>x.classList.remove("selected"));selectedTeamId=null;}
+      renderExistingPlayers("existing-players-grid","player-search",selectedPlayerIds,updateSelectedUI);updateSelectedUI();UI.toast(`تمت إضافة ${name}`,"✅");
+    };
+    if(file){if(!file.type.startsWith("image/"))return UI.toast("اختر ملف صورة صالحًا","⚠️");if(file.size>2*1024*1024)return UI.toast("حجم الصورة يجب ألا يتجاوز 2 ميجابايت","⚠️");const reader=new FileReader();reader.onload=()=>finishCreate(String(reader.result));reader.onerror=()=>UI.toast("تعذر قراءة الصورة","⚠️");reader.readAsDataURL(file);}
+    else finishCreate(AVATARS[Math.floor(Math.random()*AVATARS.length)]);
   };
 
   updateSelectedUI();
 
+  function setupTournamentWizard(){
+    const form=document.getElementById("form-create-tournament");
+    if(form.dataset.wizardReady)return;form.dataset.wizardReady="1";
+    const base=form.querySelector(".card"),players=form.querySelectorAll(".card")[1],submit=form.querySelector('button[type="submit"]');
+    const panels=[1,2,3].map(n=>{const el=document.createElement("section");el.className="wizard-panel";el.dataset.wizardPanel=n;return el;});
+    const settings=["leg-mode-wrap","t-playercount","points-system-wrap","bonus-points-wrap"];
+    [...base.querySelectorAll(":scope > .field")].forEach(field=>{const id=field.id||field.querySelector("[id]")?.id;if(settings.includes(id))panels[2].appendChild(field);else panels[0].appendChild(field);});
+    base.remove();
+    const advanced=document.createElement("details");advanced.className="advanced-settings";advanced.innerHTML="<summary>إعدادات متقدمة <span>نظام النقاط والمكافآت</span></summary>";
+    ["points-system-wrap","bonus-points-wrap"].forEach(id=>{const node=panels[2].querySelector("#"+id);if(node)advanced.appendChild(node);});
+    panels[2].appendChild(advanced);
+    panels[0].insertAdjacentHTML("afterbegin",'<h3 class="wizard-panel-title">1. الاسم والنوع</h3><p class="page-sub">حدد اسم البطولة ونظام المنافسة.</p>');
+    panels[1].appendChild(players);panels[1].insertAdjacentHTML("afterbegin",'<h3 class="wizard-panel-title">2. اللاعبون</h3><p class="page-sub">اختر المشاركين أو أضف لاعبًا جديدًا.</p>');
+    panels[2].insertAdjacentHTML("afterbegin",'<h3 class="wizard-panel-title">3. الإعدادات والقرعة</h3><p class="page-sub">راجع الإعدادات ثم ابدأ القرعة.</p>');
+    const progress=document.createElement("div");progress.className="wizard-progress";progress.innerHTML='<span class="active">1 <small>الاسم والنوع</small></span><i></i><span>2 <small>اللاعبون</small></span><i></i><span>3 <small>الإعدادات</small></span>';
+    const actions=document.createElement("div");actions.className="wizard-actions";actions.innerHTML='<button type="button" class="btn" id="wizard-back" hidden>رجوع</button><button type="button" class="btn btn-primary" id="wizard-next">التالي</button>';
+    form.insertBefore(progress,form.firstChild);panels.forEach(p=>form.insertBefore(p,submit));form.insertBefore(actions,submit);
+    let current=1;const paint=()=>{panels.forEach((p,i)=>p.hidden=i+1!==current);progress.querySelectorAll("span").forEach((p,i)=>p.classList.toggle("active",i+1<=current));document.getElementById("wizard-back").hidden=current===1;document.getElementById("wizard-next").hidden=current===3;submit.hidden=current!==3;};
+    document.getElementById("wizard-back").onclick=()=>{current=Math.max(1,current-1);paint();};
+    document.getElementById("wizard-next").onclick=()=>{if(current===1&&!document.getElementById("t-name").value.trim())return UI.toast("اكتب اسم البطولة أولاً","⚠️");if(current===2){const target=Number(document.getElementById("t-playercount").value||0);if(selectedPlayerIds.length<2||selectedPlayerIds.length!==target)return UI.toast("أكمل اختيار عدد اللاعبين المطلوب أولاً","⚠️");}current=Math.min(3,current+1);paint();};
+    paint();
+  }
+  setupTournamentWizard();
   document.getElementById("form-create-tournament").onsubmit = (e) => {
     e.preventDefault();
     const submitBtn = e.target.querySelector('button[type=submit]');
@@ -1520,6 +1536,7 @@ function openManage(id){
   wireCompleteButton(t);
   wireExportButtons(t);
   wireDeleteButton(t);
+  wireManageActions(t);
 }
 
 function renderSeasonNav(t){
@@ -1543,8 +1560,23 @@ function renderSeasonNav(t){
     </div>`;
 }
 
+function wireManageActions(t){
+  const share=document.getElementById("share-tournament-btn"),shareMenu=document.getElementById("share-tournament-menu");
+  if(share&&shareMenu){share.onclick=()=>{shareMenu.hidden=!shareMenu.hidden;share.setAttribute("aria-expanded",String(!shareMenu.hidden));};["export-pdf-btn","export-excel-btn","export-img-btn"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>{shareMenu.hidden=true;share.setAttribute("aria-expanded","false");}));}
+  const more=document.getElementById("manage-more-btn"),menu=document.getElementById("manage-more-menu");
+  if(more&&menu)more.onclick=()=>{menu.hidden=!menu.hidden;more.setAttribute("aria-expanded",String(!menu.hidden));};
+  const allowed=canManageTournament(t);
+  const duplicate=document.getElementById("duplicate-tournament-btn");if(duplicate){duplicate.hidden=!allowed;duplicate.onclick=()=>{if(!confirm("إنشاء نسخة جديدة من البطولة بنفس اللاعبين والإعدادات؟"))return;const copy=DB.duplicateTournament(t.id);if(copy){UI.toast("تم إنشاء نسخة جديدة","✅");navigate("tournament",{id:copy.id});}};}
+  const champBtn=document.getElementById("share-champion-card-btn");if(champBtn){champBtn.hidden=!t.awards?.champion;champBtn.onclick=()=>{const champ=DB.getPlayer(t.awards?.champion),runner=DB.getPlayer(t.awards?.runnerUp),big=t.matches.filter(m=>m.played).sort((a,b)=>((b.homeGoals||0)+(b.awayGoals||0))-((a.homeGoals||0)+(a.awayGoals||0)))[0],home=big?DB.getPlayer(big.homeId):null,away=big?DB.getPlayer(big.awayId):null;const card=document.getElementById("champion-share-card");card.innerHTML=`<div class="champion-share-kicker">EFOOTBALL MASTERS · CHAMPIONS</div><h2>${UI.escapeHtml(t.name)}</h2><div class="champion-share-winner">🏆 <strong>${champ?UI.escapeHtml(champ.name):"—"}</strong><small>البطل</small></div><div class="champion-share-runner">الوصيف: ${runner?UI.escapeHtml(runner.name):"—"}</div><div class="champion-share-big">أكبر نتيجة: ${big&&home&&away?UI.escapeHtml(home.name)+" "+big.homeGoals+" - "+big.awayGoals+" "+UI.escapeHtml(away.name):"—"}</div>`;card.style.display="block";UI.exportElementAsImage("champion-share-card",t.name+"-champion",t.name);setTimeout(()=>card.style.display="none",1200);};}
+  const late=document.getElementById("add-late-player-btn"),withdraw=document.getElementById("withdraw-player-btn");
+  [late,withdraw].forEach(btn=>{if(btn)btn.hidden=!allowed;});
+  if(late)late.onclick=()=>{const name=prompt("اكتب اسم اللاعب الموجود الذي تريد إضافته متأخرًا:");if(!name)return;const player=DB.allPlayers().find(p=>p.name.trim().toLowerCase()===name.trim().toLowerCase());if(!player)return UI.toast("لم يتم العثور على لاعب بهذا الاسم","⚠️");if(!DB.addLatePlayerToTournament(t.id,player.id))return UI.toast("الانضمام المتأخر متاح حاليًا للدوري والكأس فقط","⚠️");UI.toast("تمت إضافة اللاعب وجدولة مبارياته الجديدة","✅");openManage(t.id);};
+  if(withdraw)withdraw.onclick=()=>{const name=prompt("اكتب اسم اللاعب الذي سينسحب من البطولة:");if(!name)return;const player=t.playerIds.map(id=>DB.getPlayer(id)).find(p=>p&&p.name.trim().toLowerCase()===name.trim().toLowerCase());if(!player)return UI.toast("لم يتم العثور على اللاعب ضمن البطولة","⚠️");if(!confirm("تأكيد انسحاب "+player.name+"؟ ستظل النتائج السابقة محفوظة."))return;DB.withdrawPlayerFromTournament(t.id,player.id);UI.toast("تم تسجيل الانسحاب مع الحفاظ على النتائج السابقة","✅");openManage(t.id);};
+}
 function wireDeleteButton(t){
-  document.getElementById("delete-tournament-btn").onclick = () => {
+  const deleteBtn=document.getElementById("delete-tournament-btn");
+  if(!canManageTournament(t)){if(deleteBtn)deleteBtn.remove();return;}
+  deleteBtn.onclick = () => {
     const sure = confirm(`هل أنت متأكد من حذف بطولة "${t.name}" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`);
     if (!sure) return;
     DB.deleteTournament(t.id);
@@ -1751,29 +1783,25 @@ function bracketCellHTML(t, tie, round, totalRounds, posClass){
   </div>`;
 }
 
+let activeFixtureRoundKey=null;
 function renderFixtures(t){
-  const host = document.getElementById("tab-fixtures");
-  if (t.type === "cup") {
-    renderCupFixtures(t, host);
-  } else if (t.type === "knockout") {
-    const totalRounds = koTotalRounds(t.matches);
-    const rounds = {};
-    t.matches.filter(matchIsRenderable).forEach(m => { (rounds[m.round] = rounds[m.round] || []).push(m); });
-    const bracketHtml = renderBracketHTML(t, t.matches);
-    host.innerHTML = bracketHtml + (Object.keys(rounds).sort((a,b)=>a-b).map(r => `
-      <div class="section-title" style="font-size:16px;margin-top:10px;">${koStageLabel(+r, totalRounds)}</div>
-      ${rounds[r].map(m => matchRowHTML(t,m)).join("")}
-    `).join("") || `<div class="empty-state">لا توجد مباريات</div>`);
-  } else {
-    const rounds = {};
-    t.matches.filter(matchIsRenderable).forEach(m => { (rounds[m.round] = rounds[m.round] || []).push(m); });
-    host.innerHTML = Object.keys(rounds).sort((a,b)=>a-b).map(r => `
-      <div class="section-title" style="font-size:16px;margin-top:10px;">جولة ${r}</div>
-      ${rounds[r].map(m => matchRowHTML(t,m)).join("")}
-    `).join("") || `<div class="empty-state">لا توجد مباريات</div>`;
-  }
-  wireFixtureButtons(t, host);
-  wireBracketZoom(host);
+  const host=document.getElementById("tab-fixtures");
+  const matches=t.matches.filter(m=>matchIsRenderable(m)&&!m.cancelled);
+  const keys=[...new Set(matches.map(m=>(m.stage||"league")+"-"+m.round))].sort((a,b)=>{
+    const [as,ar]=[a.split("-")[0],Number(a.split("-").pop())],[bs,br]=[b.split("-")[0],Number(b.split("-").pop())];
+    const order={league:0,group:0,knockout:1};return (order[as]??0)-(order[bs]??0)||ar-br;
+  });
+  if(!keys.length){host.innerHTML='<div class="empty-state">لا توجد مباريات متاحة حاليًا.</div>';return;}
+  if(!activeFixtureRoundKey||!activeFixtureRoundKey.startsWith(t.id+"|")||!keys.includes(activeFixtureRoundKey.split("|").slice(1).join("|"))){const next=keys.find(k=>matches.some(m=>(m.stage||"league")+"-"+m.round===k&&!m.played));activeFixtureRoundKey=t.id+"|"+(next||keys[0]);}
+  let key=activeFixtureRoundKey.split("|").slice(1).join("|");if(!keys.includes(key)){key=keys[0];activeFixtureRoundKey=t.id+"|"+key;}
+  const index=keys.indexOf(key),selected=matches.filter(m=>(m.stage||"league")+"-"+m.round===key);
+  const [stage,round]=[key.split("-")[0],Number(key.split("-").pop())];
+  const label=stage==="knockout"?koStageLabel(round,koTotalRounds(matches.filter(m=>m.stage==="knockout"))):stage==="group"?"دور المجموعات — الجولة "+round:"الجولة "+round;
+  const groups={};selected.forEach(m=>{const gi=m.groupIndex??0;(groups[gi]=groups[gi]||[]).push(m);});
+  const body=t.type==="cup"&&stage==="group"?Object.keys(groups).map(i=>'<div class="fixture-group-title">'+(t.groups?.[i]?.name||"المجموعة")+'</div>'+groups[i].map(m=>matchRowHTML(t,m)).join("")).join(""):selected.map(m=>matchRowHTML(t,m)).join("");
+  host.innerHTML='<div class="fixture-round-nav"><button type="button" class="btn btn-sm" data-round-step="-1" '+(index===0?"disabled":"")+' aria-label="الجولة السابقة">‹</button><strong>'+label+'</strong><span>'+(index+1)+' / '+keys.length+'</span><button type="button" class="btn btn-sm" data-round-step="1" '+(index===keys.length-1?"disabled":"")+' aria-label="الجولة التالية">›</button></div>'+body;
+  host.querySelectorAll("[data-round-step]").forEach(btn=>btn.onclick=()=>{const ni=Math.max(0,Math.min(keys.length-1,index+Number(btn.dataset.roundStep)));activeFixtureRoundKey=t.id+"|"+keys[ni];renderFixtures(t);});
+  wireFixtureButtons(t,host);
 }
 
 function renderCupFixtures(t, host){
@@ -1816,8 +1844,15 @@ function renderCupFixtures(t, host){
   host.innerHTML = html;
 }
 
-function wireFixtureButtons(t, host){
-  host.querySelectorAll(".save-score-btn").forEach(btn => btn.onclick = () => {
+let _lastSavedTournamentSnapshot=null;
+function canManageTournament(t){const user=DB.getCloudUser();return !t.organizerUid||(!!user&&user.uid===t.organizerUid);}
+function wireFixtureButtons(t,host){
+  if(!canManageTournament(t)){host.querySelectorAll(".save-score-btn,.edit-score-btn").forEach(btn=>btn.remove());return;}
+  host.querySelectorAll(".save-score-btn").forEach(btn=>{
+    const mid=btn.dataset.mid,homeInput=document.getElementById("hg-"+mid),awayInput=document.getElementById("ag-"+mid);
+    const refresh=()=>{btn.hidden=!(homeInput?.value.trim()!==""&&awayInput?.value.trim()!=="");};
+    [homeInput,awayInput].forEach(input=>input?.addEventListener("input",refresh));refresh();
+    btn.onclick=()=>{
     const mid = btn.dataset.mid;
     const hg = parseInt(document.getElementById("hg-"+mid).value, 10);
     const ag = parseInt(document.getElementById("ag-"+mid).value, 10);
@@ -1842,6 +1877,7 @@ function wireFixtureButtons(t, host){
           UI.promptPenaltyScore(teamA, teamB, (scoreA, scoreB) => {
             const penaltyHome = (m.homeId === teamAId) ? scoreA : scoreB;
             const penaltyAway = (m.homeId === teamAId) ? scoreB : scoreA;
+            _lastSavedTournamentSnapshot=JSON.parse(JSON.stringify(t));
             DB.recordResult(t.id, mid, hg, ag, penaltyHome, penaltyAway);
             afterScoreSaved(t.id);
           });
@@ -1849,8 +1885,10 @@ function wireFixtureButtons(t, host){
         }
       }
     }
+    _lastSavedTournamentSnapshot=JSON.parse(JSON.stringify(t));
     DB.recordResult(t.id, mid, hg, ag);
     afterScoreSaved(t.id);
+    };
   });
   host.querySelectorAll(".edit-score-btn").forEach(btn => btn.onclick = () => {
     DB.clearResult(t.id, btn.dataset.mid);
@@ -1862,13 +1900,10 @@ function wireFixtureButtons(t, host){
 }
 
 function afterScoreSaved(tournamentId){
-  UI.Sound.goal();
-  UI.toast("تم حفظ النتيجة", "✅");
-  const fresh = DB.getTournament(tournamentId);
-  renderFixtures(fresh);
-  renderStandingsTab(fresh);
-
-  wireCompleteButton(fresh);
+  UI.Sound.goal();const fresh=DB.getTournament(tournamentId);renderFixtures(fresh);renderStandingsTab(fresh);
+  const undo=document.createElement("button");undo.type="button";undo.className="btn btn-sm score-undo-btn";undo.textContent="↶ تراجع عن آخر نتيجة";
+  undo.onclick=()=>{if(!_lastSavedTournamentSnapshot)return;const data=DB.loadDB(),idx=data.tournaments.findIndex(x=>x.id===tournamentId);if(idx<0)return;data.tournaments[idx]=_lastSavedTournamentSnapshot;DB.recomputeCareerStatsForTournament(data.tournaments[idx]);DB.saveDB();_lastSavedTournamentSnapshot=null;const restored=DB.getTournament(tournamentId);renderFixtures(restored);renderStandingsTab(restored);wireCompleteButton(restored);UI.toast("تم التراجع عن حفظ النتيجة","↶");};
+  document.getElementById("tab-fixtures").insertAdjacentElement("afterbegin",undo);UI.toast("تم حفظ النتيجة","✅");wireCompleteButton(fresh);
 }
 
 function matchRowHTML(t, m){
@@ -1890,17 +1925,7 @@ function matchRowHTML(t, m){
       const correct = m.predictedWinnerId === actualWinner;
       predTag = `<div class="leg-tag ${correct?'pred-correct':'pred-wrong'}">${UI.glyphIcon(correct?"✅":"❌",11)} توقع الموقع كان ${correct?'صحيح':'خاطئ'}</div>`;
     }
-    return `<div class="match-row match-played">
-      ${legTag}
-      <div class="match-side">${UI.teamBadge(home,18)}</div>
-      <div class="match-score-static num">${m.homeGoals} - ${m.awayGoals}</div>
-      <div class="match-side away">${UI.teamBadge(away,18)}</div>
-      ${pensTag}
-      ${predTag}
-      <div style="grid-column:1/-1;text-align:center;margin-top:4px;">
-        <button class="btn btn-sm btn-ghost edit-score-btn" data-mid="${m.id}">${UI.glyphIcon("✏️",13)} تعديل النتيجة</button>
-      </div>
-    </div>`;
+    return `<div class="match-row match-played match-compact"><span class="match-compact-names">${UI.teamLabel(home)} <b>${m.homeGoals} - ${m.awayGoals}</b> ${UI.teamLabel(away)}</span><button class="btn btn-sm btn-ghost edit-score-btn" data-mid="${m.id}">تعديل</button></div>`;
   }
   const predId = DB.liveMatchPrediction(t, m);
   const predPlayer = predId ? DB.getPlayer(predId) : null;
@@ -1916,7 +1941,7 @@ function matchRowHTML(t, m){
     <div class="match-side away">${UI.teamBadge(away,18)}</div>
     ${predTag}
     <div style="grid-column:1/-1;text-align:center;margin-top:4px;">
-      <button class="btn btn-sm btn-primary save-score-btn" data-mid="${m.id}">${UI.glyphIcon("💾",13)} حفظ النتيجة</button>
+      <button class="btn btn-sm btn-primary save-score-btn" data-mid="${m.id}" hidden>${UI.glyphIcon("💾",13)} حفظ النتيجة</button>
     </div>
   </div>`;
 }
@@ -2036,8 +2061,8 @@ function wireCompleteButton(t){
     ready = total > 0 && played === total;
     hintText = ready ? "كل المباريات اكتملت — اضغط للاحتفال بالبطل! 🎉" : `تبقّى ${total-played} مباراة لإنهاء البطولة`;
   }
-  btn.disabled = !ready;
-  hint.textContent = hintText;
+  btn.disabled = !ready || !canManageTournament(t);
+  hint.textContent = canManageTournament(t) ? hintText : "المنظم فقط يمكنه إنهاء البطولة وتعديل نتائجها.";
   btn.onclick = () => {
     const finished = DB.completeTournament(t.id);
     if (!finished) return;
@@ -2190,29 +2215,16 @@ const ViewStatistics = (function(){
     globalStats = DB.computeGlobalStatistics();
     paintGlobal(globalStats);
   }
+  let activeStatTab="attack";
   function paintGlobal(list){
-    const host = document.getElementById("global-stats");
-    if (!list.length) {
-      host.innerHTML = `<div class="empty-state"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><path d="M4 12h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 12v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6Z"/></svg></span>لا توجد بيانات كافية بعد</div>`;
-      return;
-    }
-    const searching = !!document.getElementById("stats-search").value.trim();
-    const groups = [
-      {id:"records",title:"سجلات اللاعبين",start:0,end:16},
-      {id:"overview",title:"ملخص البطولات والأرقام العامة",start:16,end:24},
-      {id:"rates",title:"معدلات الأداء",start:24,end:27},
-      {id:"highlights",title:"المواجهات والإنجازات",start:27,end:40},
-    ];
-    const indexed = list.map(stat => ({stat,index:globalStats.indexOf(stat)}));
-    host.innerHTML = groups.map(group => {
-      const cards = indexed.filter(item => item.index >= group.start && item.index < group.end);
-      if (!cards.length) return "";
-      const open = searching || group.id === "overview";
-      return `<details class="stats-group" ${open ? "open" : ""}>
-        <summary><span>${group.title}</span><span class="stats-group-count">${cards.length}</span></summary>
-        <div class="stats-group-grid">${cards.map(item => statCard(item.stat)).join("")}</div>
-      </details>`;
-    }).join("");
+    const host=document.getElementById("global-stats"),q=(document.getElementById("stats-search").value||"").trim();
+    const attack=/هدف|تسجيل|هجوم|أهداف|صانع|تمرير|مساهمة|معدل الأهداف/i,defense=/دفاع|مرمى|نظيف|استقبال|تصدي|أقل أهداف/i;
+    const available=list.filter(stat=>{const v=String(stat.value??"").trim();return v&&v!=="—"&&v!=="-"&&!(/^0(?:\.0+)?%?$/.test(v)&&!stat.sub);});
+    const selected=available.filter(stat=>activeStatTab==="attack"?attack.test(stat.label):activeStatTab==="defense"?defense.test(stat.label):!attack.test(stat.label)&&!defense.test(stat.label));
+    const tabs='<div class="stats-tabs" role="tablist"><button type="button" data-stat-tab="attack" class="'+(activeStatTab==="attack"?"active":"")+'">هجوم</button><button type="button" data-stat-tab="defense" class="'+(activeStatTab==="defense"?"active":"")+'">دفاع</button><button type="button" data-stat-tab="records" class="'+(activeStatTab==="records"?"active":"")+'">أرقام قياسية</button></div>';
+    const cards=selected.filter(stat=>!q||stat.label.includes(q));
+    host.innerHTML=tabs+(cards.length?'<div class="stats-group-grid">'+cards.map(statCard).join("")+'</div>':'<div class="empty-state stats-empty">لا توجد بيانات في هذا القسم حتى الآن.</div>');
+    host.querySelectorAll("[data-stat-tab]").forEach(btn=>btn.onclick=()=>{activeStatTab=btn.dataset.statTab;paintGlobal(globalStats);});
   }
   
   document.getElementById("stats-search").oninput = (e) => {
@@ -2667,6 +2679,8 @@ const ViewPlayer = (function(){
       return;
     }
     const { player: p, trophies, awards, achievements, rating } = data;
+    const rivalry=DB.computeRivalryStats(p.id),beater=rivalry.mostBeatsMe?DB.getPlayer(rivalry.mostBeatsMe.playerId):null,victim=rivalry.mostIBeat?DB.getPlayer(rivalry.mostIBeat.playerId):null;
+    const rivalryHTML=`<div class="section-title">الخصم اللدود</div><div class="rivalry-grid"><div><small>أكثر لاعب بيكسبك</small><strong>${beater?UI.escapeHtml(beater.name):"لا توجد مواجهات كافية"}</strong>${rivalry.mostBeatsMe?`<span>${rivalry.mostBeatsMe.winsAgainstMe} انتصار عليه</span>`:""}</div><div><small>أكثر لاعب بتكسبه</small><strong>${victim?UI.escapeHtml(victim.name):"لا توجد مواجهات كافية"}</strong>${rivalry.mostIBeat?`<span>${rivalry.mostIBeat.myWins} انتصار عليه</span>`:""}</div></div>`;
     const xpPct = Math.round(100 * p.xp / DB.xpForLevel(p.level));
     document.querySelector('[data-view="player"] .page-title').textContent = p.name;
 
@@ -2733,6 +2747,7 @@ const ViewPlayer = (function(){
 
     host.innerHTML = `
       ${cardHTML}
+      <div class="section">${rivalryHTML}</div>
       <div class="section">${trophyHTML}</div>
       <div class="section">${awardsHTML}</div>
       <div class="section">${perfHTML}</div>
@@ -2838,6 +2853,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("eftm-nav-host").appendChild(buildNav());
   renderRoute();
   maybeShowBackupReminder();
+  maybeShowFirstRunGuide();
   EFTM_DB.initCloudSyncIfConfigured();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("./sw.js", { scope: "./" })
@@ -2874,3 +2890,14 @@ function maybeShowBackupReminder(){
 }
 
 
+
+function maybeShowFirstRunGuide(){
+  const key="eftm_first_run_guide_v1";if(localStorage.getItem(key))return;
+  const overlay=document.createElement("div");overlay.className="first-run-overlay";
+  overlay.innerHTML='<div class="first-run-card" role="dialog" aria-modal="true" aria-labelledby="first-run-title"><span class="first-run-step">خطوة 1 من 3</span><h2 id="first-run-title">ضيف اللاعبين</h2><p>ابدأ بإضافة أصحابك مرة واحدة، وبعدها اختارهم في أي بطولة.</p><div class="first-run-dots"><i class="active"></i><i></i><i></i></div><div class="first-run-actions"><button type="button" class="btn" id="first-run-skip">تخطي</button><button type="button" class="btn btn-primary" id="first-run-next">التالي</button></div></div>';
+  document.body.appendChild(overlay);
+  const steps=[["ضيف اللاعبين","ابدأ بإضافة أصحابك مرة واحدة، وبعدها اختارهم في أي بطولة."],["اعمل البطولة","اختار الاسم والنوع واللاعيبة، وبعدها اعمل القرعة."],["سجّل النتايج","سجّل كل نتيجة وتابع الترتيب والإحصائيات تلقائيًا."]];
+  let index=0;const finish=()=>{localStorage.setItem(key,"1");overlay.remove();};
+  const paint=()=>{overlay.querySelector(".first-run-step").textContent="خطوة "+(index+1)+" من 3";overlay.querySelector("h2").textContent=steps[index][0];overlay.querySelector("p").textContent=steps[index][1];overlay.querySelectorAll(".first-run-dots i").forEach((dot,i)=>dot.classList.toggle("active",i===index));overlay.querySelector("#first-run-next").textContent=index===2?"ابدأ الاستخدام":"التالي";};
+  overlay.querySelector("#first-run-skip").onclick=finish;overlay.querySelector("#first-run-next").onclick=()=>{if(index===2)return finish();index++;paint();};paint();
+}
