@@ -2989,13 +2989,27 @@ function initRemoteSync(firebaseConfig, onReady, onRemoteChange) {
    pushes to the cloud with no changes needed anywhere else.
 --------------------------------------------------------------------------- */
 const FIREBASE_CONFIG_KEY = "eftm_firebase_config";
+const DEFAULT_FIREBASE_CONFIG = Object.freeze({
+  apiKey: "AIzaSyDUvIJi2xWrNnzNBirItA8M0sFM__qpXPo",
+  authDomain: "efootball-masters-by-tacliz.firebaseapp.com",
+  databaseURL: "https://efootball-masters-by-tacliz-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "efootball-masters-by-tacliz",
+  storageBucket: "efootball-masters-by-tacliz.firebasestorage.app",
+  messagingSenderId: "313363172541",
+  appId: "1:313363172541:web:0dc5460b406676ad2f7bd4",
+  measurementId: "G-7LNZ7RXCMV"
+});
 const _cloud = { user: null, statusListener: null };
 
 function getFirebaseConfig() {
   try {
     const raw = localStorage.getItem(FIREBASE_CONFIG_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
+    const saved = raw ? JSON.parse(raw) : null;
+    // Never let an old device-local config silently point this build at another Firebase project.
+    return saved && saved.projectId === DEFAULT_FIREBASE_CONFIG.projectId
+      ? { ...DEFAULT_FIREBASE_CONFIG, ...saved }
+      : { ...DEFAULT_FIREBASE_CONFIG };
+  } catch (e) { return { ...DEFAULT_FIREBASE_CONFIG }; }
 }
 function setFirebaseConfig(configObj) {
   localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(configObj));
