@@ -253,3 +253,13 @@ td{color:var(--me-text)}
 .rivalry-grid strong{color:var(--me-text);font-size:14px}
 .rivalry-grid span{color:var(--me-accent);font-size:11px;font-weight:800}
 @media(max-width:480px){.rivalry-grid{grid-template-columns:1fr}}
+
+.tournament-group-panel{margin:12px 0 18px;padding:15px;border:1px solid var(--me-border);border-radius:16px;background:var(--me-surface);color:var(--me-text)}
+.group-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.group-panel-head strong{font-size:14px}.group-panel-head span{font-size:11px;color:var(--me-muted)}
+.group-code-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:11px 13px;border:1px dashed var(--me-accent);border-radius:12px;background:var(--me-surface-2)}
+.group-code-line b{font-size:21px;letter-spacing:3px;font-variant-numeric:tabular-nums;color:var(--me-accent)}
+.group-panel-actions{display:grid;gap:10px}
+.group-join-row{display:flex;gap:8px}
+.group-join-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--me-border);border-radius:10px;background:var(--me-surface-2);color:var(--me-text);font:inherit;letter-spacing:1px;text-transform:uppercase}
+@media(max-width:480px){.group-panel-head{align-items:flex-start;flex-direction:column;gap:3px}.group-join-row{flex-direction:column}.group-code-line b{font-size:19px}}

@@ -1528,6 +1528,7 @@ function openManage(id){
   document.getElementById("page-subtitle").textContent = leagueLabel;
 
   renderManageHeader(t);
+  renderTournamentGroupPanel(t);
   renderFixtures(t);
   renderStandingsTab(t);
 
@@ -1560,6 +1561,27 @@ function renderSeasonNav(t){
     </div>`;
 }
 
+function renderTournamentGroupPanel(t){
+  const host=document.getElementById("tournament-group-panel");if(!host)return;
+  const user=DB.getCloudUser();
+  if(!user){
+    host.innerHTML='<div class="group-panel-head"><strong>مجموعة البطولة</strong><span>مزامنة مباشرة بين أجهزة أصحابك</span></div><p class="page-sub">سجّل الدخول بحساب Google لإنشاء مجموعة أو الانضمام إليها.</p><button type="button" class="btn btn-primary btn-sm" id="tournament-group-login-btn">تسجيل الدخول</button>';
+    document.getElementById("tournament-group-login-btn").onclick=async()=>{try{await DB.signInWithGoogle();setTimeout(()=>renderTournamentGroupPanel(DB.getTournament(t.id)||t),300);}catch(e){UI.toast(e.message||"تعذر تسجيل الدخول","⚠️");}};
+    return;
+  }
+  if(t.groupCode)DB.watchTournamentGroup(t.id);
+  const info=DB.getTournamentGroupInfo(t.id);
+  if(info){
+    host.innerHTML='<div class="group-panel-head"><strong>مجموعة البطولة</strong><span>'+(info.isOwner?'أنت المنظم':'عضو في المجموعة')+'</span></div><div class="group-code-line"><b>'+UI.escapeHtml(info.code)+'</b><button type="button" class="btn btn-sm" id="copy-tournament-group-code">نسخ الكود</button></div><p class="page-sub">شارك الكود مع أصحابك لعرض البطولة والنتائج مباشرة. عدد الأعضاء المتصلين: '+info.members+'</p>';
+    document.getElementById("copy-tournament-group-code").onclick=async()=>{try{await navigator.clipboard.writeText(info.code);UI.toast("تم نسخ كود المجموعة","✅");}catch(e){prompt("انسخ كود المجموعة:",info.code);}};
+    return;
+  }
+  host.innerHTML='<div class="group-panel-head"><strong>مجموعة البطولة</strong><span>نفس البطولة على أجهزة الشلة</span></div><p class="page-sub">أنشئ كودًا لمشاركة هذه البطولة، أو أدخل كودًا وصلك من المنظم.</p><div class="group-panel-actions"><button type="button" class="btn btn-primary btn-sm" id="create-tournament-group-btn">إنشاء كود للمجموعة</button><div class="group-join-row"><input id="join-tournament-group-code" type="text" maxlength="10" placeholder="كود المجموعة" autocomplete="off"><button type="button" class="btn btn-sm" id="join-tournament-group-btn">انضمام</button></div></div>';
+  const create=document.getElementById("create-tournament-group-btn");
+  create.hidden=!!t.organizerUid&&t.organizerUid!==user.uid;
+  create.onclick=async()=>{create.disabled=true;try{const result=await DB.createTournamentGroup(t.id);UI.toast("تم إنشاء كود المجموعة: "+result.code,"✅");renderTournamentGroupPanel(DB.getTournament(t.id));}catch(e){UI.toast(e.message||"تعذر إنشاء المجموعة","⚠️");create.disabled=false;}};
+  document.getElementById("join-tournament-group-btn").onclick=async()=>{const input=document.getElementById("join-tournament-group-code"),code=input.value.trim();if(!code)return UI.toast("اكتب كود المجموعة أولًا","⚠️");const btn=document.getElementById("join-tournament-group-btn");btn.disabled=true;try{const result=await DB.joinTournamentGroup(code);UI.toast("تم الانضمام إلى المجموعة","✅");navigate("tournament",{id:result.tournament.id});}catch(e){UI.toast(e.message||"تعذر الانضمام","⚠️");btn.disabled=false;}};
+}
 function wireManageActions(t){
   const share=document.getElementById("share-tournament-btn"),shareMenu=document.getElementById("share-tournament-menu");
   if(share&&shareMenu){share.onclick=()=>{shareMenu.hidden=!shareMenu.hidden;share.setAttribute("aria-expanded",String(!shareMenu.hidden));};["export-pdf-btn","export-excel-btn","export-img-btn"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>{shareMenu.hidden=true;share.setAttribute("aria-expanded","false");}));}

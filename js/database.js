@@ -2884,6 +2884,7 @@ function saveDB() {
     }
   }
   pushRemoteDB(); // no-op if remote sync isn't configured
+  pushSharedTournament(); // publish only organizer-owned group tournament data
 }
 
 /* ---------------------------------------------------------------------------
@@ -2898,6 +2899,7 @@ const _remoteSync = {
   enabled:false, ref:null, justSavedLocally:false, onRemoteChange:null,
   baseJSON:null, pendingRemote:null, pendingLocal:null, offFn:null, writing:false, dirty:false,
 };
+let _sharedGroup = { code:null, ref:null, offFn:null, latest:null, writing:false };
 function stableJSON(value) {
   if (Array.isArray(value)) return "[" + value.map(stableJSON).join(",") + "]";
   if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stableJSON(value[key])).join(",") + "}";
@@ -3040,6 +3042,7 @@ async function signInWithGoogle() {
 }
 
 async function signOutCloud() {
+  detachSharedGroup();
   try {
     if (window.firebase && firebase.auth) await firebase.auth().signOut();
   } catch (e) { /* ignore */ }
@@ -3067,6 +3070,7 @@ function _attachAccountListener() {
     }
     _db = remote;
     _remoteSync.baseJSON = remoteJSON;
+    if(_sharedGroup.latest)mergeSharedGroupIntoDB(_sharedGroup.latest);
     localStorage.setItem(DB_KEY, JSON.stringify(_db));
     notifyCloudStatus("synced");
     if (typeof renderRoute === "function") renderRoute();
@@ -3115,6 +3119,128 @@ function _startAccountSync(uid) {
     notifyCloudStatus("error");
   });
 }
+const GROUP_CODE_ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function makeGroupCode(){
+  const bytes=new Uint8Array(10);
+  if(window.crypto?.getRandomValues)window.crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+  return Array.from(bytes,b=>GROUP_CODE_ALPHABET[b%GROUP_CODE_ALPHABET.length]).join("");
+}
+function mergeSharedGroupIntoDB(group){
+  if(!group||!group.tournament)return null;
+  _db=normalizeDB(_db||{});
+  const incomingPlayers=Array.isArray(group.players)?group.players:Object.values(group.players||{});
+  const playerMap=new Map(_db.players.map(p=>[p.id,p]));
+  incomingPlayers.forEach(p=>{if(p&&p.id)playerMap.set(p.id,p);});
+  _db.players=Array.from(playerMap.values());
+  const tournament=group.tournament;
+  const index=_db.tournaments.findIndex(t=>t.id===tournament.id);
+  if(index>=0)_db.tournaments[index]=tournament;else _db.tournaments.push(tournament);
+  _db.tournaments.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  return tournament;
+}
+function detachSharedGroup(){
+  if(_sharedGroup.ref&&_sharedGroup.offFn){try{_sharedGroup.ref.off("value",_sharedGroup.offFn);}catch(e){}}
+  _sharedGroup={code:null,ref:null,offFn:null,latest:null,writing:false};
+}
+function attachSharedGroupListener(code){
+  detachSharedGroup();
+  const ref=firebase.database().ref("eftm_groups/"+code);
+  const handler=snap=>{
+    const group=snap.val(),user=getCloudUser();
+    if(!group||!user)return;
+    if(group.ownerUid!==user.uid&&group.members?.[user.uid]!==true)return;
+    _sharedGroup.latest=group;
+    const tournament=mergeSharedGroupIntoDB(group);
+    if(tournament){
+      localStorage.setItem(DB_KEY,JSON.stringify(_db));
+      if(typeof renderRoute==="function")renderRoute();
+    }
+  };
+  _sharedGroup={code,ref,offFn:handler,latest:null,writing:false};
+  ref.on("value",handler);
+}
+function pushSharedTournament(){
+  if(!_sharedGroup.ref||!_db||!_cloud.user||_sharedGroup.writing)return;
+  const group=_sharedGroup.latest,user=_cloud.user;
+  if(!group||group.ownerUid!==user.uid)return;
+  const tournament=_db.tournaments.find(t=>t.id===group.tournamentId&&t.groupCode===_sharedGroup.code);
+  if(!tournament||tournament.organizerUid!==user.uid)return;
+  const players=_db.players.filter(p=>tournament.playerIds.includes(p.id));
+  _sharedGroup.writing=true;
+  _sharedGroup.ref.transaction(current=>{
+    if(!current||current.ownerUid!==user.uid)return;
+    return {...current,tournament:JSON.parse(JSON.stringify(tournament)),players:JSON.parse(JSON.stringify(players)),updatedAt:Date.now()};
+  },(error,committed,snapshot)=>{
+    _sharedGroup.writing=false;
+    if(error)console.error("Shared tournament update failed:",error);
+    if(committed&&snapshot)_sharedGroup.latest=snapshot.val();
+  },false);
+}
+async function createTournamentGroup(tournamentId){
+  await _ensureFirebaseApp();
+  const user=getCloudUser(),t=getTournament(tournamentId);
+  if(!user)throw new Error("يجب تسجيل الدخول أولًا.");
+  if(!t)throw new Error("البطولة غير موجودة.");
+  if(t.organizerUid&&t.organizerUid!==user.uid)throw new Error("إنشاء المجموعة متاح لمنظم البطولة فقط.");
+  if(t.groupCode)throw new Error("للبطولة كود مجموعة بالفعل.");
+  let code,ref,exists=true;
+  for(let attempt=0;attempt<5&&exists;attempt++){
+    code=makeGroupCode();ref=firebase.database().ref("eftm_groups/"+code);
+    const snap=await ref.once("value");exists=snap.exists();
+  }
+  if(exists)throw new Error("تعذر إنشاء كود فريد. حاول مرة أخرى.");
+  t.organizerUid=user.uid;t.groupCode=code;
+  const players=loadDB().players.filter(p=>t.playerIds.includes(p.id));
+  const group={ownerUid:user.uid,tournamentId:t.id,members:{[user.uid]:true},tournament:JSON.parse(JSON.stringify(t)),players:JSON.parse(JSON.stringify(players)),createdAt:Date.now(),updatedAt:Date.now()};
+  try{
+    await ref.set(group);
+    await firebase.database().ref("eftm_group_invites/"+code).set({ownerUid:user.uid,tournamentId:t.id,createdAt:Date.now()});
+  }catch(error){
+    try{await ref.remove();}catch(e){}
+    t.groupCode=null;saveDB();throw error;
+  }
+  saveDB();attachSharedGroupListener(code);
+  return {code,tournamentId:t.id};
+}
+async function joinTournamentGroup(rawCode){
+  await _ensureFirebaseApp();
+  const user=getCloudUser();
+  if(!user)throw new Error("يجب تسجيل الدخول أولًا.");
+  const code=String(rawCode||"").trim().toUpperCase();
+  if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code))throw new Error("كود المجموعة غير صحيح.");
+  const inviteSnap=await firebase.database().ref("eftm_group_invites/"+code).once("value"),invite=inviteSnap.val();
+  if(!invite?.ownerUid||!invite?.tournamentId)throw new Error("الكود غير موجود أو انتهت صلاحيته.");
+  const ref=firebase.database().ref("eftm_groups/"+code);
+  await ref.child("members/"+user.uid).set(true);
+  const snap=await ref.once("value"),group=snap.val();
+  if(!group||group.ownerUid!==invite.ownerUid||group.tournamentId!==invite.tournamentId||!group.tournament){
+    try{await ref.child("members/"+user.uid).remove();}catch(e){}
+    throw new Error("بيانات المجموعة غير متطابقة.");
+  }
+  mergeSharedGroupIntoDB(group);localStorage.setItem(DB_KEY,JSON.stringify(_db));
+  attachSharedGroupListener(code);
+  return {code,tournament:group.tournament,ownerUid:group.ownerUid,members:Object.keys(group.members||{}).length};
+}
+function watchTournamentGroup(tournamentId){
+  const t=getTournament(tournamentId);
+  if(!t?.groupCode)return false;
+  if(_sharedGroup.code!==t.groupCode)attachSharedGroupListener(t.groupCode);
+  return true;
+}
+function getTournamentGroupInfo(tournamentId){
+  const t=getTournament(tournamentId),user=getCloudUser();
+  if(!t?.groupCode)return null;
+  const group=_sharedGroup.code===t.groupCode?_sharedGroup.latest:null;
+  return {code:t.groupCode,ownerUid:t.organizerUid||group?.ownerUid||null,isOwner:!!user&&user.uid===(t.organizerUid||group?.ownerUid),members:Object.keys(group?.members||{}).length||0};
+}
+async function leaveTournamentGroup(code){
+  const user=getCloudUser();
+  if(!user||!code||_sharedGroup.latest?.ownerUid===user.uid)return false;
+  await firebase.database().ref("eftm_groups/"+code+"/members/"+user.uid).remove();
+  if(_sharedGroup.code===code)detachSharedGroup();
+  return true;
+}
+
 function resolveCloudConflict(choice) {
   if (!_remoteSync.ref || !_remoteSync.pendingRemote || !_remoteSync.pendingLocal) return false;
   const local = _remoteSync.pendingLocal, remote = _remoteSync.pendingRemote;
@@ -4397,6 +4523,7 @@ window.EFTM_DB = {
   initRemoteSync,
   getFirebaseConfig, setFirebaseConfig, clearFirebaseConfig,
   signInWithGoogle, signOutCloud, getCloudUser, onCloudStatusChange, initCloudSyncIfConfigured, resolveCloudConflict,
+  createTournamentGroup, joinTournamentGroup, watchTournamentGroup, getTournamentGroupInfo, leaveTournamentGroup,
   createPlayer, getPlayer, allPlayers, archivePlayer, deletePlayer, tournamentsInvolvingPlayer, addXP, checkAchievements,
   createTournament, duplicateTournament, addLatePlayerToTournament, withdrawPlayerFromTournament, computeRivalryStats, getTournament, ongoingTournaments, completedTournaments, deleteTournament, knockoutWinner,
   tieMatches, tieAggregate, tieWinner,
