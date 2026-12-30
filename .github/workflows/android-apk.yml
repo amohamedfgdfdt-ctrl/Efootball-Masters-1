@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - rebuild/full-ui-architecture-2026-12-30
     paths:
       - 'index.html'
