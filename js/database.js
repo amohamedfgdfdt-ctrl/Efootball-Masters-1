@@ -2841,19 +2841,35 @@ function emptyDB() {
 
 let _db = null;
 
+function normalizeDB(data) {
+  const source = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  const asArray = value => {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") {
+      return Object.keys(value).filter(key => /^(0|[1-9]\\d*)$/.test(key))
+        .sort((a,b) => Number(a)-Number(b)).map(key => value[key]);
+    }
+    return [];
+  };
+  return {
+    ...emptyDB(), ...source,
+    players: asArray(source.players),
+    tournaments: asArray(source.tournaments),
+    seasons: asArray(source.seasons),
+    notifications: asArray(source.notifications),
+    settings: { theme: "dark", sound: true, effects: true, ...(source.settings && typeof source.settings === "object" ? source.settings : {}) },
+    createdAt: source.createdAt || Date.now(),
+  };
+}
 function loadDB() {
-  if (_db) return _db;
+  if (_db) { _db = normalizeDB(_db); return _db; }
   try {
     const raw = localStorage.getItem(DB_KEY);
-    _db = raw ? JSON.parse(raw) : emptyDB();
+    _db = normalizeDB(raw ? JSON.parse(raw) : emptyDB());
   } catch (e) {
     console.error("DB load failed, resetting.", e);
     _db = emptyDB();
   }
-  // migrations / defaults for older saves
-  if (!_db.settings) _db.settings = { theme: "dark", sound: true, effects: true };
-  if (!_db.seasons) _db.seasons = [];
-  if (!_db.notifications) _db.notifications = [];
   return _db;
 }
 
@@ -2878,17 +2894,38 @@ function saveDB() {
    same database sees updates live — this is what makes tournaments shared
    across friends instead of stuck on one device.
 --------------------------------------------------------------------------- */
-const _remoteSync = { enabled: false, ref: null, justSavedLocally: false, onRemoteChange: null };
-
+const _remoteSync = {
+  enabled:false, ref:null, justSavedLocally:false, onRemoteChange:null,
+  baseJSON:null, pendingRemote:null, pendingLocal:null, offFn:null,
+};
+function stableJSON(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJSON).join(",") + "]";
+  if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stableJSON(value[key])).join(",") + "}";
+  return JSON.stringify(value);
+}
+function hasUserData(data) {
+  return !!(data && ((data.players && data.players.length) || (data.tournaments && data.tournaments.length) || (data.seasons && data.seasons.length)));
+}
 function pushRemoteDB() {
-  if (!_remoteSync.enabled || !_remoteSync.ref) return;
+  if (!_remoteSync.enabled || !_remoteSync.ref || _remoteSync.baseJSON === null) return;
+  const localSnapshot = normalizeDB(JSON.parse(JSON.stringify(_db)));
+  const expected = _remoteSync.baseJSON;
   _remoteSync.justSavedLocally = true;
-  setTimeout(() => { _remoteSync.justSavedLocally = false; }, 1500);
-  try {
-    _remoteSync.ref.set(_db).catch(err => console.error("Remote save failed:", err));
-  } catch (err) {
-    console.error("Remote save failed:", err);
-  }
+  _remoteSync.ref.transaction(current => {
+    if (stableJSON(current || null) !== expected) return;
+    return localSnapshot;
+  }, (error, committed, snapshot) => {
+    _remoteSync.justSavedLocally = false;
+    if (error) { console.error("Remote save failed:", error); notifyCloudStatus("error"); return; }
+    if (!committed) {
+      _remoteSync.pendingRemote = normalizeDB(snapshot && snapshot.val());
+      _remoteSync.pendingLocal = normalizeDB(JSON.parse(JSON.stringify(_db)));
+      _remoteSync.enabled = false;
+      notifyCloudStatus("conflict");
+      return;
+    }
+    _remoteSync.baseJSON = stableJSON(snapshot.val());
+  }, false);
 }
 
 /* initRemoteSync(firebaseConfig, onReady, onRemoteChange)
@@ -3008,40 +3045,92 @@ async function signOutCloud() {
   notifyCloudStatus("signed-out");
 }
 
+function _attachAccountListener() {
+  if (!_remoteSync.ref) return;
+  if (_remoteSync.offFn) { try { _remoteSync.offFn(); } catch (e) {} }
+  const handler = snap => {
+    const raw = snap.val();
+    if (!raw) return;
+    const remote = normalizeDB(raw), remoteJSON = stableJSON(remote);
+    if (_remoteSync.justSavedLocally) { _remoteSync.baseJSON = remoteJSON; return; }
+    if (_remoteSync.baseJSON !== null && stableJSON(_db) !== _remoteSync.baseJSON && remoteJSON !== _remoteSync.baseJSON) {
+      _remoteSync.pendingRemote = remote;
+      _remoteSync.pendingLocal = normalizeDB(JSON.parse(JSON.stringify(_db)));
+      _remoteSync.enabled = false;
+      notifyCloudStatus("conflict");
+      return;
+    }
+    _db = remote;
+    _remoteSync.baseJSON = remoteJSON;
+    localStorage.setItem(DB_KEY, JSON.stringify(_db));
+    notifyCloudStatus("synced");
+    if (typeof renderRoute === "function") renderRoute();
+  };
+  _remoteSync.ref.on("value", handler);
+  _remoteSync.offFn = () => _remoteSync.ref.off("value", handler);
+}
 function _startAccountSync(uid) {
   _remoteSync.ref = firebase.database().ref("eftm_users/" + uid + "/db");
   _remoteSync.ref.once("value").then(snap => {
-    const remote = snap.val();
-    if (remote) {
+    const local = normalizeDB(_db || loadDB());
+    const rawRemote = snap.val();
+    const remote = rawRemote ? normalizeDB(rawRemote) : null;
+    if (remote && hasUserData(remote) && hasUserData(local) && stableJSON(remote) !== stableJSON(local)) {
+      _remoteSync.pendingRemote = remote;
+      _remoteSync.pendingLocal = local;
+      _remoteSync.baseJSON = stableJSON(remote);
+      _remoteSync.enabled = false;
+      _attachAccountListener();
+      notifyCloudStatus("conflict");
+      return;
+    }
+    if (remote && hasUserData(remote)) {
       _db = remote;
-      if (!_db.settings) _db.settings = { theme: "dark", sound: true, effects: true };
-      if (!_db.seasons) _db.seasons = [];
-      if (!_db.notifications) _db.notifications = [];
       localStorage.setItem(DB_KEY, JSON.stringify(_db));
+      _remoteSync.baseJSON = stableJSON(remote);
     } else {
-      _db = loadDB(); // nothing in the cloud yet — seed it with this device's local data
-      _remoteSync.ref.set(_db);
+      _db = local;
+      _remoteSync.baseJSON = stableJSON(rawRemote || null);
+      if (hasUserData(local)) {
+        _remoteSync.ref.set(local).then(() => { _remoteSync.baseJSON = stableJSON(local); })
+          .catch(err => { console.error("Cloud seed failed:", err); notifyCloudStatus("error"); });
+      }
     }
     _remoteSync.enabled = true;
+    _attachAccountListener();
     notifyCloudStatus("synced");
-
-    if (_remoteSync.offFn) { try { _remoteSync.offFn(); } catch (e) {} }
-    const handler = snap2 => {
-      const data = snap2.val();
-      if (!data) return;
-      _db = data;
-      localStorage.setItem(DB_KEY, JSON.stringify(_db));
-      if (!_remoteSync.justSavedLocally) {
-        notifyCloudStatus("synced");
-        if (typeof renderRoute === "function") renderRoute();
-      }
-    };
-    _remoteSync.ref.on("value", handler);
-    _remoteSync.offFn = () => _remoteSync.ref.off("value", handler);
-  }).catch(err => {
-    console.error("Cloud sync read failed:", err);
-    notifyCloudStatus("error");
-  });
+    if (typeof renderRoute === "function") renderRoute();
+  }).catch(err => { console.error("Cloud sync read failed:", err); notifyCloudStatus("error"); });
+}
+function resolveCloudConflict(choice) {
+  if (!_remoteSync.ref || !_remoteSync.pendingRemote || !_remoteSync.pendingLocal) return false;
+  const local = _remoteSync.pendingLocal, remote = _remoteSync.pendingRemote;
+  try { localStorage.setItem("eftm_pre_sync_backup_" + Date.now(), JSON.stringify(local)); }
+  catch (e) { notifyCloudStatus("error"); return false; }
+  if (choice === "cloud") {
+    _db = normalizeDB(remote);
+    localStorage.setItem(DB_KEY, JSON.stringify(_db));
+    _remoteSync.baseJSON = stableJSON(remote);
+    _remoteSync.enabled = true;
+    _remoteSync.pendingRemote = _remoteSync.pendingLocal = null;
+    _attachAccountListener();
+    notifyCloudStatus("synced");
+    return true;
+  }
+  if (choice === "device") {
+    _db = normalizeDB(local);
+    _remoteSync.baseJSON = stableJSON(remote);
+    _remoteSync.pendingRemote = _remoteSync.pendingLocal = null;
+    localStorage.setItem(DB_KEY, JSON.stringify(_db));
+    _remoteSync.ref.set(_db).then(() => {
+      _remoteSync.baseJSON = stableJSON(_db);
+      _remoteSync.enabled = true;
+      _attachAccountListener();
+      notifyCloudStatus("synced");
+    }).catch(err => { console.error("Cloud conflict resolution failed:", err); notifyCloudStatus("error"); });
+    return true;
+  }
+  return false;
 }
 
 /* Call once on app start. No-op (stays local-only) unless a Firebase config
@@ -3129,28 +3218,20 @@ function getPlayer(id) {
 }
 
 function allPlayers() {
-  return loadDB().players.slice().sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  return loadDB().players.filter(player => !player.archivedAt && player.status !== "archived")
+    .slice().sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
-
-function deletePlayer(id) {
-  const db = loadDB();
-  const player = db.players.find(p => p.id === id);
-  db.players = db.players.filter(p => p.id !== id);
-  // remove from every tournament's roster so standings/fixtures never
-  // reference a ghost id — matches already played keep their recorded
-  // scores (career stats are fully recomputed below), only the roster
-  // membership and any *unplayed* fixtures involving this player are cleared
-  db.tournaments.forEach(t => {
-    t.playerIds = t.playerIds.filter(pid => pid !== id);
-    t.matches = t.matches.filter(m => {
-      const involvesPlayer = m.homeId === id || m.awayId === id;
-      return !involvesPlayer || m.played; // drop only unplayed fixtures
-    });
-  });
+function archivePlayer(id) {
+  const player = loadDB().players.find(p => p.id === id);
+  if (!player || player.archivedAt || player.status === "archived") return false;
+  player.status = "archived";
+  player.archivedAt = Date.now();
+  // Keep all tournament rosters and match records intact so standings and points remain unchanged.
   saveDB();
-  recomputeCareerStatsForTournament();
-  if (player) pushNotification(`تم حذف اللاعب: ${player.name}`, "🗑");
+  pushNotification("تمت أرشفة اللاعب: " + player.name, "📦");
+  return true;
 }
+function deletePlayer(id) { return archivePlayer(id); }
 
 /* Returns the list of tournaments (any status) a player currently appears
    in — used to warn before deleting a player who has match history. */
@@ -4241,8 +4322,8 @@ window.EFTM_DB = {
   loadDB, saveDB, uid, pushNotification,
   initRemoteSync,
   getFirebaseConfig, setFirebaseConfig, clearFirebaseConfig,
-  signInWithGoogle, signOutCloud, getCloudUser, onCloudStatusChange, initCloudSyncIfConfigured,
-  createPlayer, getPlayer, allPlayers, deletePlayer, tournamentsInvolvingPlayer, addXP, checkAchievements,
+  signInWithGoogle, signOutCloud, getCloudUser, onCloudStatusChange, initCloudSyncIfConfigured, resolveCloudConflict,
+  createPlayer, getPlayer, allPlayers, archivePlayer, deletePlayer, tournamentsInvolvingPlayer, addXP, checkAchievements,
   createTournament, getTournament, ongoingTournaments, completedTournaments, deleteTournament, knockoutWinner,
   tieMatches, tieAggregate, tieWinner,
   recordResult, clearResult, computeStandings, computeGroupStandings, isGroupStageComplete, completeTournament,
