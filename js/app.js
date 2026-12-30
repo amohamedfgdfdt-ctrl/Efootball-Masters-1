@@ -1401,7 +1401,7 @@ function openDeletePlayersModal(){
   overlay.className = "eftm-celebration";
   overlay.innerHTML = `
     <div class="cel-content card" style="text-align:right;max-width:440px;max-height:82vh;overflow-y:auto;">
-      <h2 style="font-size:22px;display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg> حذف لاعبين</h2>
+      <h2 style="font-size:22px;display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg> أرشفة لاعبين</h2>
       <p class="page-sub" style="margin-top:6px;">أرشف لاعبًا لإخفائه من قوائم الاختيار مع الاحتفاظ بنتائجه ونقاطه وسجل مبارياته.</p>
       <div id="delete-players-search-wrap" style="margin-top:12px;">
         <input type="text" id="delete-players-search" placeholder="ابحث عن لاعب...">
