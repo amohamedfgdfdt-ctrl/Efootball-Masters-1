@@ -3133,16 +3133,30 @@ function resolveCloudConflict(choice) {
   if (choice === "device") {
     _db = normalizeDB(local);
     const chosenSnapshot = normalizeDB(JSON.parse(JSON.stringify(_db)));
-    _remoteSync.baseJSON = stableJSON(remote);
-    _remoteSync.pendingRemote = _remoteSync.pendingLocal = null;
+    _remoteSync.enabled = false;
     localStorage.setItem(DB_KEY, JSON.stringify(_db));
-    _remoteSync.ref.set(chosenSnapshot).then(() => {
-      _remoteSync.baseJSON = stableJSON(chosenSnapshot);
+    _remoteSync.ref.transaction(current => {
+      if (stableJSON(current || null) !== stableJSON(remote)) return;
+      return chosenSnapshot;
+    }, (error, committed, snapshot) => {
+      if (error) {
+        console.error("Cloud conflict resolution failed:", error);
+        notifyCloudStatus("error");
+        return;
+      }
+      if (!committed) {
+        _remoteSync.pendingRemote = normalizeDB(snapshot && snapshot.val());
+        _remoteSync.pendingLocal = normalizeDB(JSON.parse(JSON.stringify(_db)));
+        notifyCloudStatus("conflict");
+        return;
+      }
+      _remoteSync.pendingRemote = _remoteSync.pendingLocal = null;
+      _remoteSync.baseJSON = stableJSON(snapshot.val());
       _remoteSync.enabled = true;
       _attachAccountListener();
       if (stableJSON(_db) !== _remoteSync.baseJSON) pushRemoteDB();
       notifyCloudStatus("synced");
-    }).catch(err => { console.error("Cloud conflict resolution failed:", err); _remoteSync.enabled = false; notifyCloudStatus("error"); });
+    }, false);
     return true;
   }
   return false;
