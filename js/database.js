@@ -2846,7 +2846,7 @@ function normalizeDB(data) {
   const asArray = value => {
     if (Array.isArray(value)) return value;
     if (value && typeof value === "object") {
-      return Object.keys(value).filter(key => /^(0|[1-9]\\d*)$/.test(key))
+      return Object.keys(value).filter(key => /^(0|[1-9]\d*)$/.test(key))
         .sort((a,b) => Number(a)-Number(b)).map(key => value[key]);
     }
     return [];
@@ -2896,7 +2896,7 @@ function saveDB() {
 --------------------------------------------------------------------------- */
 const _remoteSync = {
   enabled:false, ref:null, justSavedLocally:false, onRemoteChange:null,
-  baseJSON:null, pendingRemote:null, pendingLocal:null, offFn:null,
+  baseJSON:null, pendingRemote:null, pendingLocal:null, offFn:null, writing:false, dirty:false,
 };
 function stableJSON(value) {
   if (Array.isArray(value)) return "[" + value.map(stableJSON).join(",") + "]";
@@ -2908,6 +2908,8 @@ function hasUserData(data) {
 }
 function pushRemoteDB() {
   if (!_remoteSync.enabled || !_remoteSync.ref || _remoteSync.baseJSON === null) return;
+  if (_remoteSync.writing) { _remoteSync.dirty = true; return; }
+  _remoteSync.writing = true;
   const localSnapshot = normalizeDB(JSON.parse(JSON.stringify(_db)));
   const expected = _remoteSync.baseJSON;
   _remoteSync.justSavedLocally = true;
@@ -2916,8 +2918,10 @@ function pushRemoteDB() {
     return localSnapshot;
   }, (error, committed, snapshot) => {
     _remoteSync.justSavedLocally = false;
+    _remoteSync.writing = false;
     if (error) { console.error("Remote save failed:", error); notifyCloudStatus("error"); return; }
     if (!committed) {
+      _remoteSync.dirty = false;
       _remoteSync.pendingRemote = normalizeDB(snapshot && snapshot.val());
       _remoteSync.pendingLocal = normalizeDB(JSON.parse(JSON.stringify(_db)));
       _remoteSync.enabled = false;
@@ -2925,6 +2929,7 @@ function pushRemoteDB() {
       return;
     }
     _remoteSync.baseJSON = stableJSON(snapshot.val());
+    if (_remoteSync.dirty) { _remoteSync.dirty = false; pushRemoteDB(); }
   }, false);
 }
 
