@@ -2,30 +2,34 @@
   "rules": {
     ".read": false,
     ".write": false,
+
     "eftm_users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
+
     "eftm_groups": {
       "$code": {
         ".read": "auth != null && (data.child('ownerUid').val() === auth.uid || data.child('members').child(auth.uid).val() === true)",
-        ".write": "auth != null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || data.child('ownerUid').val() === auth.uid)",
-        ".validate": "newData.hasChildren(['ownerUid','tournamentId','members','tournament','players'])",
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['ownerUid', 'tournamentId', 'members', 'tournament', 'players'])",
+
         "members": {
           "$memberUid": {
-            ".write": "auth != null && ((data.parent().parent().child('ownerUid').val() === auth.uid) || ($memberUid === auth.uid && !data.exists() && root.child('eftm_group_invites').child($code).child('ownerUid').val() === data.parent().parent().child('ownerUid').val()))",
+            ".write": "auth != null && (data.parent().parent().child('ownerUid').val() === auth.uid || ($memberUid === auth.uid && ((!data.exists() && root.child('eftm_group_invites').child($code).child('ownerUid').val() === data.parent().parent().child('ownerUid').val() && root.child('eftm_group_invites').child($code).child('tournamentId').val() === data.parent().parent().child('tournamentId').val()) || (data.exists() && !newData.exists()))))",
             ".validate": "newData.val() === true"
           }
         }
       }
     },
+
     "eftm_group_invites": {
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || data.child('ownerUid').val() === auth.uid)",
-        ".validate": "newData.hasChildren(['ownerUid','tournamentId'])"
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['ownerUid', 'tournamentId']) && newData.child('ownerUid').isString() && newData.child('tournamentId').isString()"
       }
     }
   }
