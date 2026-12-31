@@ -28,30 +28,28 @@
     return text.replace(emojiPattern, "").replace(/\uFE0F|\uFE0E|\u200D|\u20E3/g, "");
   }
 
-  function sanitizeElement(element) {
-    if (!element || element.nodeType !== 1) return;
-    if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i.test(element.tagName)) return;
-    for (const name of ["aria-label", "title", "alt", "placeholder", "value"]) {
-      if (element.hasAttribute(name)) {
-        const oldValue = element.getAttribute(name);
-        const nextValue = stripEmoji(oldValue);
-        if (oldValue !== nextValue) element.setAttribute(name, nextValue);
-      }
-    }
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    for (const node of nodes) {
+  function sanitizeNode(node) {
+    if (!node) return;
+    if (node.nodeType === 3) {
       const nextValue = stripEmoji(node.nodeValue);
       if (node.nodeValue !== nextValue) node.nodeValue = nextValue;
+      return;
     }
-    for (const child of element.children) sanitizeElement(child);
+    if (node.nodeType !== 1 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i.test(node.tagName)) return;
+    for (const name of ["aria-label", "title", "alt", "placeholder", "value"]) {
+      if (node.hasAttribute(name)) {
+        const oldValue = node.getAttribute(name);
+        const nextValue = stripEmoji(oldValue);
+        if (oldValue !== nextValue) node.setAttribute(name, nextValue);
+      }
+    }
+    for (const child of Array.from(node.childNodes)) sanitizeNode(child);
   }
 
   function start() {
     if (!root.document || !root.document.body || start.active) return;
     start.active = true;
-    sanitizeElement(root.document.body);
+    sanitizeNode(root.document.body);
     const observer = new MutationObserver(records => {
       for (const record of records) {
         if (record.type === "characterData") {
@@ -59,7 +57,7 @@
           if (record.target.nodeValue !== nextValue) record.target.nodeValue = nextValue;
         }
         for (const node of record.addedNodes || []) {
-          if (node.nodeType === 1) sanitizeElement(node);
+          if (node.nodeType === 1) sanitizeNode(node);
           else if (node.nodeType === 3) {
             const nextValue = stripEmoji(node.nodeValue);
             if (node.nodeValue !== nextValue) node.nodeValue = nextValue;
