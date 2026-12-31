@@ -107,6 +107,47 @@ let browser;
     const finalCount = await page.evaluate(id => window.EFTM_DB.getTournament(id).matches.filter(match => match.round === 2).length, tournamentId);
     assert.equal(finalCount, 1, "deciding both semifinals should generate the final match");
 
+    const secondaryChecks = await page.evaluate(id => {
+      const DB = window.EFTM_DB;
+      const playerIds = DB.getTournament(id).playerIds;
+      const league = DB.createTournament({
+        name: "Automated League Test", logo: "كأس", type: "league", legMode: "single",
+        pointsSystem: { win: 3, draw: 1, loss: 0 }, playerIds
+      });
+      const leagueMatches = league.matches.slice();
+      leagueMatches.forEach(match => DB.recordResult(league.id, match.id, 2, 0));
+      const savedLeague = DB.getTournament(league.id);
+      const standings = DB.computeStandings(savedLeague);
+
+      const cup = DB.createTournament({
+        name: "Automated Cup Test", logo: "كأس", type: "cup", leagueId: "custom_cup",
+        legMode: "single", groupSize: 4, qualifiersPerGroup: 2,
+        pointsSystem: { win: 3, draw: 1, loss: 0 }, playerIds
+      });
+      const groupMatches = cup.matches.filter(match => match.stage === "group");
+      groupMatches.forEach(match => DB.recordResult(cup.id, match.id, 2, 0));
+      const savedCup = DB.getTournament(cup.id);
+      return {
+        leagueId: league.id,
+        leagueMatchCount: leagueMatches.length,
+        standingsCount: standings.length,
+        standingsPlayed: standings.every(row => row.played === 3),
+        standingsSnapshots: savedLeague.standingsHistory.length,
+        cupId: cup.id,
+        cupGroupCount: groupMatches.length,
+        cupKnockoutCount: savedCup.matches.filter(match => match.stage === "knockout").length
+      };
+    }, tournamentId);
+    assert.equal(secondaryChecks.leagueMatchCount, 6, "four-player league should generate six round-robin matches");
+    assert.equal(secondaryChecks.standingsCount, 4, "league standings should include all four players");
+    assert.equal(secondaryChecks.standingsPlayed, true, "all league players should have three played matches");
+    assert.equal(secondaryChecks.standingsSnapshots, 6, "league results should create standings snapshots");
+    assert.equal(secondaryChecks.cupGroupCount, 6, "four-player cup group should generate six group matches");
+    assert.equal(secondaryChecks.cupKnockoutCount, 1, "completed cup group should seed a final between two qualifiers");
+
+    await page.evaluate(id => { location.hash = "/tournament?id=" + id; }, secondaryChecks.cupId);
+    await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });
+
     const visibleText = await page.locator("body").innerText();
     assert.doesNotMatch(visibleText, /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u, "visible UI must not contain emoji glyphs");
     assert.equal(pageErrors.length, 0, "browser should not report uncaught JavaScript errors: " + pageErrors.join("; "));
