@@ -130,8 +130,7 @@ const ViewHome = (function(){
   function renderHomeFeed(){
     const DB=EFTM_DB,UI=EFTM_UI,dash=DB.computeHomeDashboard();
     const current=dash.currentTournament?DB.getTournament(dash.currentTournament.id):null;
-    const status=document.getElementById("home-live-status"),feed=document.getElementById("home-feed");
-    status.textContent=current?current.name+" — بطولة جارية":"لا توجد بطولة نشطة";
+    const feed=document.getElementById("home-feed");
     if(!current){
       feed.innerHTML=`
         <div class="home-dashboard">
@@ -152,6 +151,8 @@ const ViewHome = (function(){
             </div>
           </section>
         </div>`;
+      const status=document.getElementById("home-live-status");
+      if(status)status.textContent="لا توجد بطولة نشطة";
       return;
     }
     const standings=current.type==="cup"?DB.computeGroupStandings(current,0):DB.computeStandings(current);
@@ -166,6 +167,8 @@ const ViewHome = (function(){
           <article class="home-info-card"><span>أفضل 3 في الترتيب</span>${top.length?top.map((r,i)=>`<b>${i+1}. ${name(r.id)} <small>${r.pts} نقطة</small></b>`).join(""):`<b>لم تسجل نتائج بعد</b>`}</article>
         </section>
       </div>`;
+    const status=document.getElementById("home-live-status");
+    if(status)status.textContent=current.name+" — بطولة جارية";
   }
 
   function init(params){
