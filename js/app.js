@@ -1,1 +1,0 @@
-/* Compatibility placeholder. The modular application entry point is index.html. */
