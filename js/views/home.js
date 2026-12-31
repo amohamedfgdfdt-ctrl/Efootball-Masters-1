@@ -130,12 +130,42 @@ const ViewHome = (function(){
   function renderHomeFeed(){
     const DB=EFTM_DB,UI=EFTM_UI,dash=DB.computeHomeDashboard();
     const current=dash.currentTournament?DB.getTournament(dash.currentTournament.id):null;
-    document.getElementById("home-live-status").textContent=current?`● ${current.name} جارية الآن`:"لا توجد بطولة نشطة";
-    if(!current){document.getElementById("home-feed").innerHTML=`<div class="feed-hero home-empty-hero"><div class="feed-card-head"><h3>ابدأ بطولة أصحابك</h3></div><p>أضف اللاعبين، أنشئ البطولة، ثم سجّل النتائج وتابع الترتيب.</p><a class="btn btn-primary" href="#/tournament?action=new">إنشاء بطولة جديدة</a></div>`;return;}
+    const status=document.getElementById("home-live-status"),feed=document.getElementById("home-feed");
+    status.textContent=current?current.name+" — بطولة جارية":"لا توجد بطولة نشطة";
+    if(!current){
+      feed.innerHTML=`
+        <div class="home-dashboard">
+          <header class="home-dashboard-heading">
+            <div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>كل بطولاتك ونتائج أصحابك في مكان واحد.</p></div>
+            <span class="home-status-chip"><i></i> لا توجد بطولة نشطة</span>
+          </header>
+          <section class="home-empty-panel" aria-labelledby="home-empty-title">
+            <div class="home-empty-content"><span class="home-panel-kicker">ابدأ من هنا</span><h2 id="home-empty-title">أنشئ بطولتك الأولى</h2><p>أضف اللاعبين، اختر نظام البطولة، وابدأ تسجيل النتائج ومتابعة الترتيب تلقائيًا.</p><a class="btn btn-primary home-create-btn" href="#/tournament?action=new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إنشاء بطولة جديدة</a></div>
+            <div class="home-panel-art" aria-hidden="true"><div class="home-art-ring"></div><svg viewBox="0 0 120 120"><path d="M38 19h44v30a22 22 0 0 1-44 0V19Z"/><path d="M38 26H23v13a18 18 0 0 0 18 18M82 26h15v13a18 18 0 0 1-18 18M60 71v17M43 103h34M48 88h24v15H48Z"/></svg><span>YOUR NEXT<br>CHAMPION</span></div>
+          </section>
+          <section class="home-section-block" aria-labelledby="home-shortcuts-title">
+            <div class="home-section-heading"><div><span class="home-eyebrow">QUICK ACCESS</span><h2 id="home-shortcuts-title">اختصارات سريعة</h2></div><span>ابدأ بخطوة واحدة</span></div>
+            <div class="home-shortcut-grid">
+              <a class="home-shortcut-card" href="#/tournament?action=new"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M12 14v3M9 20h6M10 17h4v3h-4Z"/></svg></span><span><b>البطولات</b><small>إنشاء وإدارة بطولة</small></span><i>←</i></a>
+              <a class="home-shortcut-card" href="#/player"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>اللاعبون</b><small>إدارة قائمة اللاعبين</small></span><i>←</i></a>
+              <a class="home-shortcut-card" href="#/history"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span><b>سجل البطولات</b><small>العودة للنتائج السابقة</small></span><i>←</i></a>
+            </div>
+          </section>
+        </div>`;
+      return;
+    }
     const standings=current.type==="cup"?DB.computeGroupStandings(current,0):DB.computeStandings(current);
     const top=standings.slice(0,3),next=current.matches.find(m=>!m.played&&!m.isBye&&m.homeId&&m.awayId);
     const name=id=>{const p=DB.getPlayer(id);return p?UI.escapeHtml(p.name):"—";};
-    document.getElementById("home-feed").innerHTML=`<section class="feed-hero home-current-card"><div class="feed-card-head"><h3>${UI.escapeHtml(current.name)}</h3><span class="badge badge-live">بطولة جارية</span></div><div class="home-progress-line"><span>${current.matches.filter(m=>m.played).length} مباراة مكتملة</span><span>${current.matches.filter(m=>!m.isBye).length} إجمالي المباريات</span></div><a class="btn btn-primary" href="#/tournament?id=${current.id}">فتح البطولة</a></section><section class="feed-card home-next-card"><div class="feed-card-head"><h3>المباراة القادمة</h3><span class="page-sub">${next?(next.stage==="knockout"?"دور إقصائي":`الجولة ${next.round}`):"لا توجد مباريات متبقية"}</span></div>${next?`<div class="home-next-match"><span>${name(next.homeId)}</span><b>VS</b><span>${name(next.awayId)}</span></div>`:`<p class="page-sub">تم تسجيل كل مباريات البطولة.</p>`}</section><section class="feed-card home-top-three"><div class="feed-card-head"><h3>أول 3 في الترتيب</h3><a class="link" href="#/leaderboard?id=${current.id}">عرض الترتيب</a></div>${top.length?top.map((r,i)=>{const p=DB.getPlayer(r.id);return `<div class="home-rank-row"><b class="home-rank-number">${i+1}</b>${p?UI.teamBadge(p,24):""}<span>${name(r.id)}</span><strong>${r.pts} نقطة</strong></div>`;}).join(""):`<p class="page-sub">لا توجد نتائج كافية لعرض الترتيب.</p>`}</section>`;
+    feed.innerHTML=`
+      <div class="home-dashboard">
+        <header class="home-dashboard-heading"><div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>تابع تقدم بطولتك من مكان واحد.</p></div><span class="home-status-chip is-live"><i></i> بطولة جارية</span></header>
+        <section class="home-current-panel"><div><span class="home-panel-kicker">البطولة الحالية</span><h2>${UI.escapeHtml(current.name)}</h2><p>${current.matches.filter(m=>m.played).length} مباراة مكتملة من ${current.matches.filter(m=>!m.isBye).length}</p></div><a class="btn btn-primary" href="#/tournament?id=${current.id}">فتح البطولة</a></section>
+        <section class="home-live-grid">
+          <article class="home-info-card"><span>المباراة القادمة</span>${next?`<b>${name(next.homeId)} <em>VS</em> ${name(next.awayId)}</b><small>${next.stage==="knockout"?"دور إقصائي":`الجولة ${next.round}`}</small>`:`<b>لا توجد مباريات متبقية</b>`}</article>
+          <article class="home-info-card"><span>أفضل 3 في الترتيب</span>${top.length?top.map((r,i)=>`<b>${i+1}. ${name(r.id)} <small>${r.pts} نقطة</small></b>`).join(""):`<b>لم تسجل نتائج بعد</b>`}</article>
+        </section>
+      </div>`;
   }
 
   function init(params){
