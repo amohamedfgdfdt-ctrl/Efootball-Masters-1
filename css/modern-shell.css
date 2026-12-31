@@ -262,3 +262,72 @@ th,td{padding:11px 10px}
 @media(max-width:380px){.home-status-chip{font-size:9px}.home-empty-panel{gap:8px}.home-panel-art{flex-basis:58px;width:58px;height:58px}.home-panel-art svg{width:38px;height:38px}}
 
 .eftm-drawer-mark{background:rgba(22,134,90,.12)!important;color:#16865A!important;border:1px solid rgba(22,134,90,.3)}.eftm-drawer-mark img{width:30px;height:30px;object-fit:contain}
+
+/* Responsive Midnight Gold refinement */
+.home-shortcut-card:hover{border-color:rgba(214,173,96,.45);background:#20242B}
+.home-shortcut-icon{background:rgba(214,173,96,.12);color:#D6AD60}
+.home-current-panel{border-color:rgba(214,173,96,.30);background:linear-gradient(115deg,#17191E,#20242B)}
+.home-info-card b em{color:#D6AD60}
+.eftm-drawer-mark{background:rgba(214,173,96,.12)!important;color:#D6AD60!important;border-color:rgba(214,173,96,.3)!important}
+.eftm-country-flag{display:inline-block;flex:0 0 auto;object-fit:cover;border-radius:4px;border:1px solid rgba(242,217,160,.22);box-shadow:0 2px 7px rgba(0,0,0,.25);vertical-align:middle}
+.eftm-team-badge .eftm-country-flag{width:25px;height:18px}
+.tournament-logo-choice{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:82px}
+.tournament-logo-choice svg{width:26px!important;height:26px!important;color:#D6AD60}
+.tournament-logo-choice span{font-size:12px;line-height:1.2}
+.wizard-progress{display:flex;align-items:center;gap:8px;margin:8px 0 18px;padding:13px 15px;border:1px solid rgba(214,173,96,.16);border-radius:14px;background:#14171C}
+.wizard-progress span{display:flex;align-items:center;gap:7px;flex:0 0 auto;color:#85827B;font-size:12px;font-weight:700}
+.wizard-progress span.active{color:#F2D9A0}
+.wizard-progress span small{font-size:11px;font-weight:500}
+.wizard-progress i{height:1px;flex:1;background:rgba(214,173,96,.22)}
+.wizard-panel{min-width:0}
+.wizard-panel[hidden],.wizard-actions [hidden],#form-create-tournament>button[hidden]{display:none!important}
+.wizard-panel-title{margin:0 0 7px;color:#F2D9A0;font-size:19px}
+.wizard-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 0}
+.wizard-actions .btn{min-width:118px;min-height:48px}
+#form-create-tournament>button[type=submit]{position:static!important;inset:auto!important;display:block;width:100%;min-height:54px;margin:16px 0 0;z-index:auto;box-shadow:0 8px 24px rgba(214,173,96,.13)}
+#form-create-tournament>button[type=submit][hidden]{display:none!important}
+.wizard-review{display:grid;gap:7px;margin:12px 0 16px;padding:15px 16px;border:1px solid rgba(214,173,96,.25);border-radius:14px;background:linear-gradient(135deg,#20242B,#171A20)}
+.wizard-review>span{color:#D6AD60;font-size:11px;font-weight:700}
+.wizard-review>strong{font-size:17px;color:#F5F5F2}
+.wizard-review>small{font-size:12px;color:#B5B2AA}
+#view-create .card{padding:clamp(16px,2vw,24px)}
+#view-create .field{min-width:0}
+#view-create .choice-grid{gap:10px}
+#view-create .choice{min-width:0;overflow-wrap:anywhere}
+#view-create input,#view-create select{min-width:0;width:100%}
+#view-create .wizard-panel[hidden]{display:none!important}
+@media(min-width:900px){
+  #app{max-width:1440px}
+  .eftm-drawer{transform:translateX(0);right:0;width:248px;height:calc(100vh - 68px);top:68px;border-left:1px solid rgba(214,173,96,.14);box-shadow:none}
+  .eftm-drawer-backdrop{display:none!important}
+  .eftm-drawer-close{display:none!important}
+  #app{margin-right:248px;margin-left:0;max-width:calc(100% - 248px);padding-inline:22px}
+  .eftm-topbar{margin-right:248px}
+}
+@media(max-width:899px){
+  #app{width:100%;max-width:none;padding:0 14px 30px}
+  .eftm-topbar{padding-inline:14px}
+  .page{width:100%;max-width:100%;padding-inline:0}
+  .page-header{margin-bottom:14px}
+  #view-create .card{border-radius:18px;margin-bottom:12px}
+  .wizard-progress{gap:5px;padding:11px 9px}
+  .wizard-progress span{gap:4px;font-size:11px}
+  .wizard-progress span small{font-size:10px}
+  .wizard-actions .btn{min-width:0;flex:1}
+  #form-create-tournament>button[type=submit]{width:100%;margin-top:13px}
+  #view-create .choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-create #t-logo-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #view-create #t-logo-grid .choice{padding:10px 4px;min-height:72px}
+  #view-create #type-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #view-create #type-grid .choice{font-size:11px;padding:10px 5px}
+  #view-create .wizard-panel-title{font-size:18px}
+  #view-create .field>label{font-size:13px}
+  #view-create input[type=file]{font-size:11px}
+}
+@media(max-width:420px){
+  .wizard-progress span small{display:block;max-width:58px;line-height:1.3}
+  .wizard-progress span{align-items:flex-start}
+  #view-create #type-grid{grid-template-columns:1fr}
+  #view-create #t-logo-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #view-create #t-logo-grid .choice{font-size:10px}
+}

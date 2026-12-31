@@ -2,6 +2,7 @@ const ViewTournament = (function(){
 
 const DB = EFTM_DB, UI = EFTM_UI;
 const LOGOS = ["كأس","كرة","ميدالية","شعلة","نجمة","درع","تاج","هدف","قوة","شارة"];
+const LOGO_GLYPHS = {"كأس":"🏆","كرة":"⚽","ميدالية":"🏅","شعلة":"🔥","نجمة":"⭐","درع":"🛡️","تاج":"👑","هدف":"🎯","قوة":"💪","شارة":"🎖️"};
 const AVATARS = [""];
 let currentTournamentId = null;
 
@@ -32,7 +33,7 @@ function initCreateForm(){
   document.getElementById("page-title").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:27px;height:27px"><path d="M12 5v14M5 12h14"/></svg> بطولة جديدة`;
   document.getElementById("open-delete-players-btn").onclick = () => { UI.Sound.click(); openDeletePlayersModal(); };
   const logoGrid = document.getElementById("t-logo-grid");
-  logoGrid.innerHTML = LOGOS.map(l => `<div class="choice ${l==='كأس'?'selected':''}" data-logo="${l}">${l}</div>`).join("");
+  logoGrid.innerHTML = LOGOS.map(l => `<div class="choice tournament-logo-choice ${l=== "كأس" ? "selected" : ""}" data-logo="${l}">${UI.glyphIcon(LOGO_GLYPHS[l],24)}<span>${l}</span></div>`).join("");
   logoGrid.onclick = e => { const c = e.target.closest(".choice"); if(!c) return;
     logoGrid.querySelectorAll(".choice").forEach(x=>x.classList.remove("selected")); c.classList.add("selected"); UI.Sound.click(); };
 
@@ -225,7 +226,22 @@ function initCreateForm(){
     const progress=document.createElement("div");progress.className="wizard-progress";progress.innerHTML='<span class="active">1 <small>الاسم والنوع</small></span><i></i><span>2 <small>اللاعبون</small></span><i></i><span>3 <small>الإعدادات</small></span>';
     const actions=document.createElement("div");actions.className="wizard-actions";actions.innerHTML='<button type="button" class="btn" id="wizard-back" hidden>رجوع</button><button type="button" class="btn btn-primary" id="wizard-next">التالي</button>';
     form.insertBefore(progress,form.firstChild);panels.forEach(p=>form.insertBefore(p,submit));form.insertBefore(actions,submit);
-    let current=1;const paint=()=>{panels.forEach((p,i)=>p.hidden=i+1!==current);progress.querySelectorAll("span").forEach((p,i)=>p.classList.toggle("active",i+1<=current));document.getElementById("wizard-back").hidden=current===1;document.getElementById("wizard-next").hidden=current===3;submit.hidden=current!==3;};
+    let current=1;
+    const paint=()=>{
+      panels.forEach((p,i)=>p.hidden=i+1!==current);
+      progress.querySelectorAll("span").forEach((p,i)=>p.classList.toggle("active",i+1<=current));
+      const back=document.getElementById("wizard-back"),next=document.getElementById("wizard-next");
+      back.hidden=current===1;next.hidden=current===3;
+      submit.hidden=current!==3;submit.style.display=current===3?"":"none";
+      submit.setAttribute("aria-hidden",current===3?"false":"true");
+      if(current===3){
+        const type=document.querySelector("[data-type].selected")?.textContent.trim()||"—";
+        const selected=document.querySelector("#t-logo-grid .choice.selected span")?.textContent||"كأس";
+        let review=form.querySelector(".wizard-review");
+        if(!review){review=document.createElement("div");review.className="wizard-review";panels[2].insertBefore(review,panels[2].firstChild.nextSibling);}
+        review.innerHTML=`<span>ملخص البطولة</span><strong>${UI.escapeHtml(document.getElementById("t-name").value.trim())}</strong><small>${UI.escapeHtml(type)} · ${selectedPlayerIds.length} لاعبين · شعار ${UI.escapeHtml(selected)}</small>`;
+      }
+    };
     document.getElementById("wizard-back").onclick=()=>{current=Math.max(1,current-1);paint();};
     document.getElementById("wizard-next").onclick=()=>{if(current===1&&!document.getElementById("t-name").value.trim())return UI.toast("اكتب اسم البطولة أولاً","⚠️");if(current===2){const target=Number(document.getElementById("t-playercount").value||0);if(selectedPlayerIds.length<2||selectedPlayerIds.length!==target)return UI.toast("أكمل اختيار عدد اللاعبين المطلوب أولاً","⚠️");}current=Math.min(3,current+1);paint();};
     paint();
