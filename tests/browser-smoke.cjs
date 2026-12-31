@@ -18,6 +18,9 @@ let browser;
       reducedMotion: "reduce"
     });
     const pageErrors = [];
+    await page.addInitScript(() => {
+      localStorage.setItem("eftm_database_v1", JSON.stringify({ settings: { theme: "light" } }));
+    });
     page.on("pageerror", error => pageErrors.push(error.message));
 
     await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -25,6 +28,8 @@ let browser;
       const home = document.querySelector('.eftm-view[data-view="home"]');
       return home && home.style.display === "block";
     }, null, { timeout: 15000 });
+
+    assert.equal(await page.locator("html").getAttribute("data-mode"), "dark", "saved light preference must not override the fixed theme");
 
     const menu = page.locator(".topbar-menu-btn");
     await menu.waitFor({ state: "visible" });
