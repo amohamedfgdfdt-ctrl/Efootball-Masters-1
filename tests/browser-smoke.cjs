@@ -72,6 +72,20 @@ let browser;
     await page.locator("#t-playercount").fill("4");
     await page.locator('#form-create-tournament button[type="submit"]').click();
     await page.waitForFunction(() => /^#\/tournament\?id=/.test(location.hash), null, { timeout: 20000 });
+    const tournamentDiagnostics = await page.evaluate(() => {
+      const db = window.EFTM_DB.loadDB();
+      const tournament = db.tournaments[db.tournaments.length - 1];
+      return {
+        hash: location.hash,
+        type: tournament && tournament.type,
+        playerCount: tournament && tournament.playerIds.length,
+        matchCount: tournament && tournament.matches.length,
+        stages: tournament && [...new Set(tournament.matches.map(match => match.stage))],
+        bracketCount: document.querySelectorAll(".bracket-viewer .bracket-round").length,
+        manageDisplay: document.querySelector("#view-manage")?.style.display
+      };
+    });
+    process.stdout.write("Tournament diagnostics: " + JSON.stringify(tournamentDiagnostics) + "\\n");
     await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });
     assert.equal(await page.locator(".bracket-viewer .bracket-round").count(), 2, "four-player knockout should render semifinal and final rounds");
 
