@@ -267,7 +267,7 @@ td{color:var(--me-text)}
 .champion-share-winner{display:grid;gap:14px;justify-items:center;padding:35px;border-radius:22px;background:#1D2B24;font-size:52px}
 .champion-share-winner strong{font-size:54px;color:#34D399}
 .champion-share-winner small{font-size:18px;color:#A7B8AF}
-.champion-share-runner,.champion-share-big{margin-top:22px;padding:20px;border-radius:15px;background:#171E2A;font-size:25px;color:#F3F8F5}
+.champion-share-runner,.champion-share-big{margin-top:22px;padding:20px;border-radius:15px;background:#17231E;font-size:25px;color:#F3F8F5}
 
 .rivalry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .rivalry-grid>div{display:grid;gap:7px;padding:14px;border:1px solid var(--me-border);border-radius:14px;background:var(--me-surface)}
