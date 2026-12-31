@@ -66,6 +66,7 @@ let browser;
     assert.equal(await page.locator("#form-create-tournament").count(), 1, "new tournament form should be present");
 
     await page.locator("#t-name").fill("Automated Knockout Test");
+    assert.equal(await page.locator("#form-create-tournament button[type=submit]").isVisible(), false, "create and draw action must stay hidden before all steps are complete");
     await page.locator('#type-grid [data-type="knockout"]').click();
     await page.locator("#wizard-next").click();
     await page.waitForFunction(() => !document.querySelector('[data-wizard-panel="2"]').hidden);
@@ -76,8 +77,11 @@ let browser;
       await page.waitForFunction(count => Number(document.querySelector("#selected-count").textContent) === count, i);
     }
 
-    await page.locator("#wizard-next").click();
     await page.locator("#t-playercount").fill("4");
+    await page.locator("#wizard-next").click();
+    assert.equal(await page.locator("#form-create-tournament button[type=submit]").isVisible(), true, "create and draw action should appear only on the final review step");
+    const egyptFlag = await page.evaluate(() => window.EFTM_UI.teamMarkSVG({ flag: "🇪🇬", seed: "egypt", colors: window.EFTM_DB.DEFAULT_THEME }, 28));
+    assert.ok(egyptFlag.includes("https://flagcdn.com/w80/eg.png"), "national teams should render a real flag image");
     await page.locator('#form-create-tournament button[type="submit"]').click();
     await page.waitForFunction(() => /^#\/tournament\?id=/.test(location.hash), null, { timeout: 20000 });
     await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });

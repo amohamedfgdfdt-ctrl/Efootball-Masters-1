@@ -690,10 +690,19 @@
     return { label: teamLabel(player), colors, seed, flag, photo: typeof player.avatar==="string"&&player.avatar.startsWith("data:image/")?player.avatar:null };
   }
 
-  /* National teams (World Cup / Euro) show their real flag; everything
-     else shows the generated crest. */
+  /* Country flags use image assets; club teams retain generated crests. */
+  function flagCountryCode(flag) {
+    if (typeof flag !== "string" || !flag) return null;
+    if (flag.startsWith("🏴")) return "gb-eng";
+    const regional = Array.from(flag).map(char => char.codePointAt(0)).filter(code => code >= 0x1F1E6 && code <= 0x1F1FF);
+    if (regional.length === 2) return String.fromCharCode(regional[0]-0x1F1E6+65, regional[1]-0x1F1E6+65).toLowerCase();
+    return null;
+  }
   function teamMarkSVG(v, sizePx) {
-    if(v.photo){const size=sizePx||24;return `<img class="eftm-player-photo" src="${v.photo}" alt="" width="${size}" height="${size}" loading="lazy">`;}
+    const size=sizePx||24;
+    if(v.photo)return `<img class="eftm-player-photo" src="${v.photo}" alt="" width="${size}" height="${size}" loading="lazy">`;
+    const country=flagCountryCode(v.flag);
+    if(country)return `<img class="eftm-country-flag" src="https://flagcdn.com/w${size<28?40:80}/${country}.png" alt="" width="${size}" height="${Math.round(size*.72)}" loading="lazy" decoding="async">`;
     return crestSVG(v.seed, v.colors, sizePx);
   }
 
@@ -724,8 +733,10 @@
     const found = DB.LEAGUES.find(l => l.id === t.leagueId) || DB.CUPS.find(c => c.id === t.leagueId);
     return found ? found.colors : DB.DEFAULT_THEME;
   }
+  const TOURNAMENT_LOGO_GLYPHS = {"كأس":"🏆","كرة":"⚽","ميدالية":"🏆","شعلة":"🏁","نجمة":"★","درع":"🔮","تاج":"🏆","هدف":"🎯","قوة":"⚔","شارة":"🏁"};
   function tournamentBadge(t, sizeClass) {
-    return badgeHTML(t.logo || NAV_ICONS.tournament, tournamentBadgeColors(t), sizeClass);
+    const glyph=TOURNAMENT_LOGO_GLYPHS[t?.logo] ? glyphIcon(TOURNAMENT_LOGO_GLYPHS[t.logo],24) : NAV_ICONS.tournament;
+    return badgeHTML(glyph, tournamentBadgeColors(t), sizeClass);
   }
 
   /* ---------------------------------------------------------------------
