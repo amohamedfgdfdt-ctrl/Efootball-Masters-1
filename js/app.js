@@ -1663,7 +1663,7 @@ function koTotalRounds(koMatches){
 
 function koStageLabel(round, totalRounds){
   const roundsFromFinal = totalRounds - round;
-  if (roundsFromFinal === 0) return "🏆 النهائي";
+  if (roundsFromFinal === 0) return "النهائي";
   if (roundsFromFinal === 1) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="8"/><text x="12" y="16" font-size="9" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">2</text></svg> نصف النهائي`;
   if (roundsFromFinal === 2) return "ربع النهائي";
   return `دور الـ${Math.pow(2, roundsFromFinal + 1)}`;
@@ -2090,7 +2090,7 @@ function wireCompleteButton(t){
   const btn = document.getElementById("complete-tournament-btn");
   const hint = document.getElementById("complete-hint");
   if (t.status === "completed") {
-    btn.disabled = true; btn.textContent = "✅ البطولة منتهية";
+    btn.disabled = true; btn.textContent = "البطولة منتهية";
     hint.textContent = "تم تتويج البطل بالفعل لهذه البطولة";
     return;
   }
@@ -2105,13 +2105,13 @@ function wireCompleteButton(t){
     } else {
       const maxRound = koMatches.length ? koMatches.reduce((m,x)=>Math.max(m,x.round),1) : 1;
       const pending = koMatches.filter(m => m.round === maxRound && !m.played).length;
-      hintText = ready ? "تم تتويج بطل البطولة — اضغط للاحتفال! 🎉" : `تبقّى ${pending || koMatches.filter(m=>!m.played).length} مباراة لحسم الدور الحالي`;
+      hintText = ready ? "تم تتويج بطل البطولة — اضغط للاحتفال!" : `تبقّى ${pending || koMatches.filter(m=>!m.played).length} مباراة لحسم الدور الحالي`;
     }
   } else {
     const played = t.matches.filter(m => m.played).length;
     const total = t.matches.filter(m => m.homeId && m.awayId && m.homeId!=="__BYE__" && m.awayId!=="__BYE__").length;
     ready = total > 0 && played === total;
-    hintText = ready ? "كل المباريات اكتملت — اضغط للاحتفال بالبطل! 🎉" : `تبقّى ${total-played} مباراة لإنهاء البطولة`;
+    hintText = ready ? "كل المباريات اكتملت — اضغط للاحتفال بالبطل!" : `تبقّى ${total-played} مباراة لإنهاء البطولة`;
   }
   btn.disabled = !ready || !canManageTournament(t);
   hint.textContent = canManageTournament(t) ? hintText : "المنظم فقط يمكنه إنهاء البطولة وتعديل نتائجها.";
@@ -2155,7 +2155,7 @@ const ViewLeaderboard = (function(){
   const seasonsList = DB.allSeasons();
   
   let options = [];
-  seasonsList.forEach(s => options.push({ value: "season:"+s.id, label: `📅 ${UI.escapeHtml(s.name)} (موسم كامل)` }));
+  seasonsList.forEach(s => options.push({ value: "season:"+s.id, label: `${UI.escapeHtml(s.name)} (موسم كامل)` }));
   allTrn.forEach(t => options.push({ value: "trn:"+t.id, label: `${t.logo} ${UI.escapeHtml(t.name)} ${t.status==='ongoing'?'●':'✓'}` }));
   
   if (!options.length) {
@@ -2534,7 +2534,7 @@ const ViewSettings = (function(){
           ${user.photoURL ? `<img src="${user.photoURL}" alt="" style="width:38px;height:38px;border-radius:50%;">` : ""}
           <div style="flex:1;">
             <div style="font-weight:700;font-size:14px;">${UI.escapeHtml(user.displayName || user.email || "")}</div>
-            <div class="page-sub" style="margin:0;">${status === "error" ? "حصل خطأ في المزامنة" : "متزامن الآن عبر كل أجهزتك ✅"}</div>
+            <div class="page-sub" style="margin:0;">${status === "error" ? "حصل خطأ في المزامنة" : "متزامن الآن عبر كل أجهزتك"}</div>
           </div>
         </div>
         <button class="btn btn-sm" id="cloud-signout-btn" style="margin-top:10px;">تسجيل الخروج</button>`;
@@ -2764,7 +2764,7 @@ const ViewPlayer = (function(){
       <div class="section-title" style="font-size:16px;">${UI.glyphIcon("🏆",18)} رف الكؤوس <small>${trophies.length}</small></div>
       ${trophies.length ? `<div class="grid grid-2">${trophies.map(tr => `
         <div class="pmus-trophy-card">
-          <div class="pmus-trophy-logo">${tr.logo || "🏆"}</div>
+          <div class="pmus-trophy-logo">${tr.logo || "كأس"}</div>
           <div class="pmus-trophy-name">${UI.escapeHtml(tr.name)}</div>
           <div class="pmus-trophy-date">${new Date(tr.date).toLocaleDateString("ar-EG")}</div>
         </div>`).join("")}</div>`
