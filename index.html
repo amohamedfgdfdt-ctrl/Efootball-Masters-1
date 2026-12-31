@@ -8,7 +8,7 @@
 <title>eFootball Masters — Tournament Control Center</title>
 <meta name="description" content="أنشئ وأدر بطولات إيفوتبول مع أصحابك: دوريات، كؤوس، وخروج مغلوب. نتائج، ترتيب، إحصائيات، وقاعة شهرة — كل ده يشتغل بدون إنترنت.">
 <meta name="keywords" content="eFootball, بطولة, دوري, كأس, ترتيب, إحصائيات, PES, أصدقاء">
-<meta name="theme-color" content="#10141D">
+<meta name="theme-color" content="#090B0E">
 <link rel="canonical" href="./index.html">
 
 <!-- Open Graph (لما اللينك ينشارك في واتساب/فيسبوك) -->
@@ -31,6 +31,7 @@
 <!-- ============ الأنماط ============ -->
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="./rebuild.css">
+<link rel="stylesheet" href="./css/modern-shell.css">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -385,13 +386,7 @@
 
 
 
-  <div class="card">
-    <div class="section-title" style="font-size:16px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:19px;height:19px;width:17px;height:17px"><path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 0-4h-1a2 2 0 0 1-2-2 2 2 0 0 1 2-2h3a3 3 0 0 0 3-3c0-5-4-9-8-9Z"/></svg><circle cx="7.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor" stroke="none"/> المظهر</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;">
-      <span>الوضع الليلي / الفاتح</span>
-      <button class="btn btn-sm" id="theme-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg> ليلي</button>
-    </div>
-  </div>
+
 
   <div class="card">
     <div class="section-title" style="font-size:16px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:19px;height:19px;width:17px;height:17px"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M19 5a9 9 0 0 1 0 14"/></svg> الصوت والتأثيرات</div>
@@ -489,6 +484,18 @@
 </main>
 
 <script src="./js/database.js"></script>
-<script src="./js/app.js"></script>
+<script src="./js/core/ui.js"></script>
+<script src="./js/core/router.js"></script>
+<script src="./js/views/home.js"></script>
+<script src="./js/views/tournament.js"></script>
+<script src="./js/views/leaderboard.js"></script>
+<script src="./js/views/statistics.js"></script>
+<script src="./js/views/history.js"></script>
+<script src="./js/views/settings.js"></script>
+<script src="./js/views/halloffame.js"></script>
+<script src="./js/views/player.js"></script>
+<script src="./js/core/bootstrap.js"></script>
+<script src="./js/no-emoji.js"></script>
+<script src="./js/sidebar.js"></script>
 </body>
 </html>
