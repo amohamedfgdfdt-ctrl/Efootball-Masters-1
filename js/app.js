@@ -115,7 +115,7 @@
   };
   function glyphIcon(ch, sizePx) {
     const svg = GLYPH_ICONS[ch];
-    if (!svg) return ch || "";
+    if (!svg) return `<svg viewBox="0 0 24 24" width="${sizePx||16}" height="${sizePx||16}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>`;
     const size = sizePx || 16;
     return svg.replace("<svg ", `<svg style="width:${size}px;height:${size}px;display:inline-block;vertical-align:-3px" `);
   }
@@ -694,10 +694,6 @@
      else shows the generated crest. */
   function teamMarkSVG(v, sizePx) {
     if(v.photo){const size=sizePx||24;return `<img class="eftm-player-photo" src="${v.photo}" alt="" width="${size}" height="${size}" loading="lazy">`;}
-    if (v.flag) {
-      const size = sizePx || 24;
-      return `<span class="eftm-flag" style="font-size:${Math.round(size*0.82)}px;line-height:1;display:inline-block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))">${v.flag}</span>`;
-    }
     return crestSVG(v.seed, v.colors, sizePx);
   }
 
@@ -717,7 +713,8 @@
   function badgeHTML(glyph, colors, sizeClass) {
     const c = colors || DB.DEFAULT_THEME;
     const cls = sizeClass ? `eftm-badge ${sizeClass}` : "eftm-badge";
-    return `<span class="${cls}" style="--b-primary:${c.primary};--b-secondary:${c.secondary};--b-accent:${c.accent};">${glyph}</span>`;
+    const safeGlyph = typeof glyph === "string" && /[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u.test(glyph) ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M12 14v3M9 20h6M10 17h4v3h-4Z"/></svg>` : glyph;
+    return `<span class="${cls}" style="--b-primary:${c.primary};--b-secondary:${c.secondary};--b-accent:${c.accent};">${safeGlyph}</span>`;
   }
 
   /* Resolve a tournament's badge colors from its league/cup id (falls back
@@ -728,7 +725,7 @@
     return found ? found.colors : DB.DEFAULT_THEME;
   }
   function tournamentBadge(t, sizeClass) {
-    return badgeHTML(t.logo || "🏆", tournamentBadgeColors(t), sizeClass);
+    return badgeHTML(t.logo || NAV_ICONS.tournament, tournamentBadgeColors(t), sizeClass);
   }
 
   /* ---------------------------------------------------------------------
