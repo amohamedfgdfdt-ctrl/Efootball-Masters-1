@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - rebuild/full-ui-architecture-2026-12-30
+      - integration/archive-migration-2026-12-31
   push:
     branches:
       - main
@@ -76,8 +77,7 @@ jobs:
       - name: Generate Emerald Elite Android launcher icons
         run: |
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          python3 -m pip install --user pillow
+          sudo apt-get install -y librsvg2-bin python3-pil
           mkdir -p android/app/src/main/res/drawable-nodpi
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           rsvg-convert -w 432 -h 432 assets/icon-foreground.svg -o /tmp/launcher-foreground.png
@@ -85,7 +85,6 @@ jobs:
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-          source = Image.open("assets/icon.svg") if False else None
           import subprocess
           subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", "assets/icon.svg", "-o", "/tmp/launcher-icon.png"], check=True)
           image = Image.open("/tmp/launcher-icon.png").convert("RGBA")
