@@ -85,7 +85,7 @@
 
   function stepOne() {
     const isLeague = S.type === "league";
-    const leagues = (root.LEAGUES || []).map(l => '<option value="' + ui.esc(l.id) + '"' + (S.leagueId === l.id ? " selected" : "") + ">" + ui.esc(l.name) + "</option>").join("");
+    const leagues = ((typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || []).map(l => '<option value="' + ui.esc(l.id) + '"' + (S.leagueId === l.id ? " selected" : "") + ">" + ui.esc(l.name) + "</option>").join("");
     return '<div class="wizard__panel">' +
       '<h2 class="wizard__title">اسم البطولة ونوعها</h2>' +
       '<p class="wizard__sub">اختر اسمًا واضحًا ونوع المنافسة. يمكنك تغيير الشعار والاسم في أي وقت لاحق.</p>' +

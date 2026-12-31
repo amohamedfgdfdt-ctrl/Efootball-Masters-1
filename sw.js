@@ -1,5 +1,5 @@
 /* Efootball Masters — service worker (app shell cache) */
-const CACHE_NAME = "efm-shell-v4";
+const CACHE_NAME = "efm-shell-v5";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/tokens.css", "./css/base.css", "./css/components.css", "./css/pages.css",
@@ -45,12 +45,11 @@ self.addEventListener("fetch", event => {
   }
 
   event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-      return fetch(request).then(response => {
+    fetch(request)
+      .then(response => {
         if (response && response.ok) caches.open(CACHE_NAME).then(c => c.put(request, response.clone()));
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });
