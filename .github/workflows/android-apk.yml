@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - rebuild/full-ui-architecture-2026-12-30
+      - review/smart-merge-efootball-2026-12-31
     paths:
       - 'index.html'
       - 'styles.css'
@@ -48,6 +49,30 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
+      - name: Extract and inspect uploaded archive
+        run: |
+          git fetch origin main --depth=1
+          git show origin/main:efootball-masters.zip > /tmp/efootball-masters.zip
+          mkdir -p archive-review
+          unzip -q /tmp/efootball-masters.zip -d archive-review
+          echo "=== ARCHIVE FILES ==="
+          find archive-review -type f -printf '%p %s bytes\\n' | sort
+          echo "=== ARCHIVE JAVASCRIPT SYNTAX ==="
+          find archive-review -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+          echo "=== ARCHIVE LOGIC TESTS ==="
+          node --test archive-review/tests/logic.test.js
+
+      - name: Save extracted archive for source review
+        uses: actions/upload-artifact@v4
+        with:
+          name: efootball-masters-archive-source
+          path: archive-review/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Check JavaScript syntax
         run: |
           node --check js/database.js
@@ -87,15 +112,3 @@ jobs:
           path: dist/efootball-masters.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish preview APK download
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-preview
-          target_commitish: ${{ github.sha }}
-          name: eFootball Masters Android Preview
-          prerelease: true
-          draft: false
-          files: dist/efootball-masters.apk
-          overwrite_files: true
-          fail_on_unmatched_files: true
