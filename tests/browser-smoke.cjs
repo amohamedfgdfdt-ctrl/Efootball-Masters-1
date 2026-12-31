@@ -106,6 +106,17 @@ let browser;
     }
     const finalCount = await page.evaluate(id => window.EFTM_DB.getTournament(id).matches.filter(match => match.round === 2).length, tournamentId);
     assert.equal(finalCount, 1, "deciding both semifinals should generate the final match");
+    const finalState = await page.evaluate(id => {
+      const DB = window.EFTM_DB;
+      const tournament = DB.getTournament(id);
+      const finalMatch = tournament.matches.find(match => match.round === 2);
+      DB.recordResult(id, finalMatch.id, 2, 0);
+      const completed = DB.completeTournament(id);
+      const saved = DB.getTournament(id);
+      return { champion: saved.knockoutChampion, status: saved.status, completed: !!completed };
+    }, tournamentId);
+    assert.ok(finalState.champion, "final result should decide the knockout champion");
+    assert.equal(finalState.status, "completed", "finished knockout tournament should be completable");
 
     const secondaryChecks = await page.evaluate(id => {
       const DB = window.EFTM_DB;
