@@ -92,6 +92,21 @@ let browser;
     await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });
     assert.equal(await page.locator(".bracket-viewer .bracket-round").count(), 2, "four-player knockout should render semifinal and final rounds");
 
+    const tournamentId = await page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("id"));
+    const semifinalIds = await page.evaluate(id => window.EFTM_DB.getTournament(id).matches.filter(match => match.round === 1).map(match => match.id), tournamentId);
+    assert.equal(semifinalIds.length, 2, "four-player knockout should start with two semifinals");
+    for (const matchId of semifinalIds) {
+      await page.locator("#hg-" + matchId).fill("2");
+      await page.locator("#ag-" + matchId).fill("0");
+      await page.locator('button.save-score-btn[data-mid="' + matchId + '"]').click();
+      await page.waitForFunction(args => {
+        const tournament = window.EFTM_DB.getTournament(args.tournamentId);
+        return tournament.matches.some(match => match.id === args.matchId && match.played);
+      }, { tournamentId, matchId }, { timeout: 10000 });
+    }
+    const finalCount = await page.evaluate(id => window.EFTM_DB.getTournament(id).matches.filter(match => match.round === 2).length, tournamentId);
+    assert.equal(finalCount, 1, "deciding both semifinals should generate the final match");
+
     const visibleText = await page.locator("body").innerText();
     assert.doesNotMatch(visibleText, /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u, "visible UI must not contain emoji glyphs");
     assert.equal(pageErrors.length, 0, "browser should not report uncaught JavaScript errors: " + pageErrors.join("; "));
