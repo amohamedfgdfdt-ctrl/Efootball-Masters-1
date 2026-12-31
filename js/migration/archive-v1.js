@@ -61,7 +61,7 @@
     if(!root.localStorage.getItem(SOURCE_BACKUP_KEY))root.localStorage.setItem(SOURCE_BACKUP_KEY,raw);
     try {
       DB.saveDB();const saved=root.localStorage.getItem(DB_KEY);
-      if(!saved||saved===existingDBRaw)throw new Error("لم يتم تأكيد حفظ البيانات المستوردة.");
+      if(!saved)throw new Error("لم يتم تأكيد حفظ البيانات المستوردة."); JSON.parse(saved);
       root.localStorage.setItem(DONE_KEY,JSON.stringify({at:Date.now(),addedPlayers,reusedPlayers,addedTournaments,skippedTournaments}));
     } catch(e) {
       db.players=oldPlayers;db.tournaments=oldTournaments;
