@@ -20,6 +20,7 @@ let browser;
     const pageErrors = [];
     await page.addInitScript(() => {
       localStorage.setItem("eftm_database_v1", JSON.stringify({ settings: { theme: "light" } }));
+      localStorage.setItem("eftm_first_run_guide_v1", "1");
     });
     page.on("pageerror", error => pageErrors.push(error.message));
 
