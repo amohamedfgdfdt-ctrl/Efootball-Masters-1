@@ -554,7 +554,7 @@
       wrapper.style.cssText = `position:fixed; left:-9999px; top:0; width:${el.offsetWidth}px; background:#0B0F17; font-family:${getComputedStyle(document.body).fontFamily};`;
       wrapper.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; padding:18px 20px 4px;">
-          <span style="font-size:22px;">🏆</span>
+          <span class="share-brand-mark" aria-hidden="true"></span>
           <div>
             <div style="color:#16E37A; font-weight:800; font-size:15px; letter-spacing:.5px;">eFootball Tournament Master</div>
             <div style="color:#8A93A3; font-size:12px; margin-top:2px;">${escapeHtml(brandTitle || "")}</div>
@@ -1579,7 +1579,7 @@ function renderSeasonNav(t){
   const siblings = DB.seasonTournaments(season);
   host.innerHTML = `
     <div class="card" style="margin-bottom:14px;">
-      <div class="section-title" style="font-size:15px;">📅 ${UI.escapeHtml(season.name)} <small>${siblings.length} بطولات</small></div>
+      <div class="section-title" style="font-size:15px;">${UI.escapeHtml(season.name)} <small>${siblings.length} بطولات</small></div>
       <div class="grid grid-2">
         ${siblings.map(s => `
           <a href="#/tournament?id=${s.id}" class="squad-item ${s.id===t.id?'':''}" style="${s.id===t.id ? 'border-color:var(--pitch);background:rgba(22,227,122,.08);' : ''}">
@@ -1619,7 +1619,7 @@ function wireManageActions(t){
   if(more&&menu)more.onclick=()=>{menu.hidden=!menu.hidden;more.setAttribute("aria-expanded",String(!menu.hidden));};
   const allowed=canManageTournament(t);
   const duplicate=document.getElementById("duplicate-tournament-btn");if(duplicate){duplicate.hidden=!allowed;duplicate.onclick=()=>{if(!confirm("إنشاء نسخة جديدة من البطولة بنفس اللاعبين والإعدادات؟"))return;const copy=DB.duplicateTournament(t.id);if(copy){UI.toast("تم إنشاء نسخة جديدة","✅");navigate("tournament",{id:copy.id});}};}
-  const champBtn=document.getElementById("share-champion-card-btn");if(champBtn){champBtn.hidden=!t.awards?.champion;champBtn.onclick=()=>{const champ=DB.getPlayer(t.awards?.champion),runner=DB.getPlayer(t.awards?.runnerUp),big=t.matches.filter(m=>m.played).sort((a,b)=>((b.homeGoals||0)+(b.awayGoals||0))-((a.homeGoals||0)+(a.awayGoals||0)))[0],home=big?DB.getPlayer(big.homeId):null,away=big?DB.getPlayer(big.awayId):null;const card=document.getElementById("champion-share-card");card.innerHTML=`<div class="champion-share-kicker">EFOOTBALL MASTERS · CHAMPIONS</div><h2>${UI.escapeHtml(t.name)}</h2><div class="champion-share-winner">🏆 <strong>${champ?UI.escapeHtml(champ.name):"—"}</strong><small>البطل</small></div><div class="champion-share-runner">الوصيف: ${runner?UI.escapeHtml(runner.name):"—"}</div><div class="champion-share-big">أكبر نتيجة: ${big&&home&&away?UI.escapeHtml(home.name)+" "+big.homeGoals+" - "+big.awayGoals+" "+UI.escapeHtml(away.name):"—"}</div>`;card.style.display="block";UI.exportElementAsImage("champion-share-card",t.name+"-champion",t.name);setTimeout(()=>card.style.display="none",1200);};}
+  const champBtn=document.getElementById("share-champion-card-btn");if(champBtn){champBtn.hidden=!t.awards?.champion;champBtn.onclick=()=>{const champ=DB.getPlayer(t.awards?.champion),runner=DB.getPlayer(t.awards?.runnerUp),big=t.matches.filter(m=>m.played).sort((a,b)=>((b.homeGoals||0)+(b.awayGoals||0))-((a.homeGoals||0)+(a.awayGoals||0)))[0],home=big?DB.getPlayer(big.homeId):null,away=big?DB.getPlayer(big.awayId):null;const card=document.getElementById("champion-share-card");card.innerHTML=`<div class="champion-share-kicker">EFOOTBALL MASTERS · CHAMPIONS</div><h2>${UI.escapeHtml(t.name)}</h2><div class="champion-share-winner"><strong>${champ?UI.escapeHtml(champ.name):"—"}</strong><small>البطل</small></div><div class="champion-share-runner">الوصيف: ${runner?UI.escapeHtml(runner.name):"—"}</div><div class="champion-share-big">أكبر نتيجة: ${big&&home&&away?UI.escapeHtml(home.name)+" "+big.homeGoals+" - "+big.awayGoals+" "+UI.escapeHtml(away.name):"—"}</div>`;card.style.display="block";UI.exportElementAsImage("champion-share-card",t.name+"-champion",t.name);setTimeout(()=>card.style.display="none",1200);};}
   const late=document.getElementById("add-late-player-btn"),withdraw=document.getElementById("withdraw-player-btn");
   [late,withdraw].forEach(btn=>{if(btn)btn.hidden=!allowed;});
   if(late)late.onclick=()=>{const name=prompt("اكتب اسم اللاعب الموجود الذي تريد إضافته متأخرًا:");if(!name)return;const player=DB.allPlayers().find(p=>p.name.trim().toLowerCase()===name.trim().toLowerCase());if(!player)return UI.toast("لم يتم العثور على لاعب بهذا الاسم","⚠️");if(!DB.addLatePlayerToTournament(t.id,player.id))return UI.toast("الانضمام المتأخر متاح حاليًا للدوري والكأس فقط","⚠️");UI.toast("تمت إضافة اللاعب وجدولة مبارياته الجديدة","✅");openManage(t.id);};
@@ -1891,7 +1891,7 @@ function renderCupFixtures(t, host){
       ${koRounds[r].map(m => matchRowHTML(t,m)).join("")}
     `).join("");
   } else {
-    html += `<div class="empty-state" style="margin-top:16px;"><span class="icon">⏳</span>الأدوار الإقصائية ستظهر هنا بعد اكتمال دور المجموعات</div>`;
+    html += `<div class="empty-state" style="margin-top:16px;"><span class="icon" aria-hidden="true"></span>الأدوار الإقصائية ستظهر هنا بعد اكتمال دور المجموعات</div>`;
   }
   host.innerHTML = html;
 }
