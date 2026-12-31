@@ -29,6 +29,7 @@ let browser;
       const home = document.querySelector('.eftm-view[data-view="home"]');
       return home && home.style.display === "block";
     }, null, { timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "home should not overflow horizontally on a 390px screen");
 
     assert.equal(await page.locator("html").getAttribute("data-mode"), "dark", "saved light preference must not override the fixed theme");
 
@@ -72,23 +73,6 @@ let browser;
     await page.locator("#t-playercount").fill("4");
     await page.locator('#form-create-tournament button[type="submit"]').click();
     await page.waitForFunction(() => /^#\/tournament\?id=/.test(location.hash), null, { timeout: 20000 });
-    const tournamentDiagnostics = await page.evaluate(() => {
-      const db = window.EFTM_DB.loadDB();
-      const tournament = db.tournaments[db.tournaments.length - 1];
-      return {
-        hash: location.hash,
-        type: tournament && tournament.type,
-        playerCount: tournament && tournament.playerIds.length,
-        dbPlayerCount: db.players.length,
-        playerRefs: tournament && tournament.playerIds.map(id => !!window.EFTM_DB.getPlayer(id)),
-        matchCount: tournament && tournament.matches.length,
-        matchRefs: tournament && tournament.matches.map(match => ({ homeId: match.homeId, awayId: match.awayId, homeExists: !!window.EFTM_DB.getPlayer(match.homeId), awayExists: !!window.EFTM_DB.getPlayer(match.awayId) })),
-        stages: tournament && [...new Set(tournament.matches.map(match => match.stage))],
-        bracketCount: document.querySelectorAll(".bracket-viewer .bracket-round").length,
-        manageDisplay: document.querySelector("#view-manage")?.style.display
-      };
-    });
-    process.stdout.write("Tournament diagnostics: " + JSON.stringify(tournamentDiagnostics) + "\\n");
     await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });
     assert.equal(await page.locator(".bracket-viewer .bracket-round").count(), 2, "four-player knockout should render semifinal and final rounds");
 
@@ -158,6 +142,7 @@ let browser;
 
     await page.evaluate(id => { location.hash = "/tournament?id=" + id; }, secondaryChecks.cupId);
     await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "bracket should stay inside the mobile viewport");
 
     const visibleText = await page.locator("body").innerText();
     assert.doesNotMatch(visibleText, /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u, "visible UI must not contain emoji glyphs");
