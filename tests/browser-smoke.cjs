@@ -35,7 +35,7 @@ let browser;
     assert.equal(await page.locator(".home-shortcut-card").count(), 3, "home should separate tournament, player, and history shortcuts");
     assert.equal(await page.locator(".topbar-brand-text").innerText(), "Efootball\\nMasters", "header should use the supplied Efootball Masters brand lockup");
     assert.equal(await page.locator(".eftm-logo-badge img").getAttribute("src"), "./assets/brand-mark.svg", "header should use the new M brand mark");
-    assert.doesNotMatch(await page.locator("body").innerText(), /\\/div>/, "broken literal closing tag must not appear on the page");
+    assert.equal((await page.locator("body").innerText()).includes("/div>"), false, "broken literal closing tag must not appear on the page");
 
     assert.equal(await page.locator("html").getAttribute("data-mode"), "dark", "saved light preference must not override the fixed theme");
 
