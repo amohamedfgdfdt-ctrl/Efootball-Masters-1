@@ -79,7 +79,10 @@ let browser;
         hash: location.hash,
         type: tournament && tournament.type,
         playerCount: tournament && tournament.playerIds.length,
+        dbPlayerCount: db.players.length,
+        playerRefs: tournament && tournament.playerIds.map(id => !!window.EFTM_DB.getPlayer(id)),
         matchCount: tournament && tournament.matches.length,
+        matchRefs: tournament && tournament.matches.map(match => ({ homeId: match.homeId, awayId: match.awayId, homeExists: !!window.EFTM_DB.getPlayer(match.homeId), awayExists: !!window.EFTM_DB.getPlayer(match.awayId) })),
         stages: tournament && [...new Set(tournament.matches.map(match => match.stage))],
         bracketCount: document.querySelectorAll(".bracket-viewer .bracket-round").length,
         manageDisplay: document.querySelector("#view-manage")?.style.display
