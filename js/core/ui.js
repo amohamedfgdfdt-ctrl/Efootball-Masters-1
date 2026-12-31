@@ -732,7 +732,7 @@
     const found = DB.LEAGUES.find(l => l.id === t.leagueId) || DB.CUPS.find(c => c.id === t.leagueId);
     return found ? found.colors : DB.DEFAULT_THEME;
   }
-  const TOURNAMENT_LOGO_GLYPHS = {"كأس":"🏆","كرة":"⚽","ميدالية":"🏅","شعلة":"🔥","نجمة":"⭐","درع":"🛡️","تاج":"👑","هدف":"🎯","قوة":"💪","شارة":"🎖️"};
+  const TOURNAMENT_LOGO_GLYPHS = {"كأس":"🏆","كرة":"⚽","ميدالية":"🏆","شعلة":"🏁","نجمة":"★","درع":"🔮","تاج":"🏆","هدف":"🎯","قوة":"⚔","شارة":"🏁"};
   function tournamentBadge(t, sizeClass) {
     const glyph=TOURNAMENT_LOGO_GLYPHS[t?.logo] ? glyphIcon(TOURNAMENT_LOGO_GLYPHS[t.logo],24) : NAV_ICONS.tournament;
     return badgeHTML(glyph, tournamentBadgeColors(t), sizeClass);

@@ -221,6 +221,8 @@ function initCreateForm(){
     ["points-system-wrap","bonus-points-wrap"].forEach(id=>{const node=panels[2].querySelector("#"+id);if(node)advanced.appendChild(node);});
     panels[2].appendChild(advanced);
     panels[0].insertAdjacentHTML("afterbegin",'<h3 class="wizard-panel-title">1. الاسم والنوع</h3><p class="page-sub">حدد اسم البطولة ونظام المنافسة.</p>');
+    const playerCountField=panels[2].querySelector("#t-playercount")?.closest(".field");
+    if(playerCountField)panels[1].appendChild(playerCountField);
     panels[1].appendChild(players);panels[1].insertAdjacentHTML("afterbegin",'<h3 class="wizard-panel-title">2. اللاعبون</h3><p class="page-sub">اختر المشاركين أو أضف لاعبًا جديدًا.</p>');
     panels[2].insertAdjacentHTML("afterbegin",'<h3 class="wizard-panel-title">3. الإعدادات والقرعة</h3><p class="page-sub">راجع الإعدادات ثم ابدأ القرعة.</p>');
     const progress=document.createElement("div");progress.className="wizard-progress";progress.innerHTML='<span class="active">1 <small>الاسم والنوع</small></span><i></i><span>2 <small>اللاعبون</small></span><i></i><span>3 <small>الإعدادات</small></span>';
