@@ -2397,18 +2397,14 @@ const ViewSettings = (function(){
   const DB = EFTM_DB, UI = EFTM_UI;
   function refreshToggles(){
     const db = DB.loadDB();
-    const sunIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:15px;height:15px"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
-    const moonIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>`;
     const bellOnIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M18 8a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 14 18 8Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
     const bellOffIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M18 8a6 6 0 0 0-9.5-4.9M6 6.3C5.2 7.6 4.9 9.1 4.9 8c0 6-2.4 7-2.4 7H15"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M3 3l18 18"/></svg>`;
     const sparkleIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M12 3l1.8 4.7L18 9.5l-4.2 1.8L12 16l-1.8-4.7L6 9.5l4.2-1.8Z"/><path d="M19 15l.8 2.1L22 18l-2.2.9L19 21l-.8-2.1L16 18l2.2-.9Z"/></svg>`;
-    document.getElementById("theme-toggle").innerHTML = db.settings.theme === "light" ? `${sunIcon} فاتح` : `${moonIcon} ليلي`;
     document.getElementById("sound-toggle").innerHTML = db.settings.sound !== false ? `${bellOnIcon} مفعّل` : `${bellOffIcon} معطّل`;
     document.getElementById("fx-toggle").innerHTML = db.settings.effects !== false ? `${sparkleIcon} مفعّل` : `${sparkleIcon} معطّلة`;
   }
   refreshToggles();
   
-  document.getElementById("theme-toggle").onclick = () => { UI.toggleTheme(); refreshToggles(); UI.Sound.click(); };
   document.getElementById("sound-toggle").onclick = () => {
     const db = DB.loadDB();
     db.settings.sound = db.settings.sound === false ? true : false;
