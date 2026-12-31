@@ -21,18 +21,18 @@
   --------------------------------------------------------------------- */
   function applySavedTheme() {
     const db = DB.loadDB();
-    const mode = db.settings.theme || "dark";
-    document.documentElement.setAttribute("data-mode", mode);
+    if (db.settings.theme !== "dark") {
+      db.settings.theme = "dark";
+      DB.saveDB();
+    }
+    document.documentElement.setAttribute("data-mode", "dark");
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.content = mode === "light" ? "#F3F5F8" : "#10141D";
+    if (themeMeta) themeMeta.content = "#090B0E";
   }
 
   function toggleTheme() {
-    const db = DB.loadDB();
-    db.settings.theme = db.settings.theme === "light" ? "dark" : "light";
-    DB.saveDB();
     applySavedTheme();
-    return db.settings.theme;
+    return "dark";
   }
 
   function applyLeagueTheme(leagueId) {
