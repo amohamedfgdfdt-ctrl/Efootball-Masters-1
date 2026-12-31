@@ -68,10 +68,49 @@ jobs:
           mkdir -p www/js/migration
           cp js/database.js js/app.js www/js/
           cp js/migration/archive-v1.js www/js/migration/
-          cp assets/icon.svg www/assets/
+          cp assets/icon.svg assets/icon-foreground.svg www/assets/
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Generate Emerald Elite Android launcher icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          python3 -m pip install --user pillow
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          rsvg-convert -w 432 -h 432 assets/icon-foreground.svg -o /tmp/launcher-foreground.png
+          cp /tmp/launcher-foreground.png android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          source = Image.open("assets/icon.svg") if False else None
+          import subprocess
+          subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", "assets/icon.svg", "-o", "/tmp/launcher-icon.png"], check=True)
+          image = Image.open("/tmp/launcher-icon.png").convert("RGBA")
+          sizes = {"mipmap-mdpi":48, "mipmap-hdpi":72, "mipmap-xhdpi":96, "mipmap-xxhdpi":144, "mipmap-xxxhdpi":192}
+          root = Path("android/app/src/main/res")
+          for folder, size in sizes.items():
+              target = root / folder
+              target.mkdir(parents=True, exist_ok=True)
+              resized = image.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(target / "ic_launcher.png", optimize=True)
+              resized.save(target / "ic_launcher_round.png", optimize=True)
+          PY
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'XML'
+          <resources>
+            <color name="ic_launcher_background">#0B1210</color>
+          </resources>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
       - name: Sync web assets into Android
         run: npx cap sync android
