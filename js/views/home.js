@@ -137,7 +137,7 @@ const ViewHome = (function(){
         <div class="home-dashboard">
           <header class="home-dashboard-heading">
             <div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>كل بطولاتك ونتائج أصحابك في مكان واحد.</p></div>
-            <span class="home-status-chip"><i></i> لا توجد بطولة نشطة</span>
+            <span class="home-status-chip" id="home-live-status"><i></i> لا توجد بطولة نشطة</span>
           </header>
           <section class="home-empty-panel" aria-labelledby="home-empty-title">
             <div class="home-empty-content"><span class="home-panel-kicker">ابدأ من هنا</span><h2 id="home-empty-title">أنشئ بطولتك الأولى</h2><p>أضف اللاعبين، اختر نظام البطولة، وابدأ تسجيل النتائج ومتابعة الترتيب تلقائيًا.</p><a class="btn btn-primary home-create-btn" href="#/tournament?action=new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إنشاء بطولة جديدة</a></div>
@@ -159,7 +159,7 @@ const ViewHome = (function(){
     const name=id=>{const p=DB.getPlayer(id);return p?UI.escapeHtml(p.name):"—";};
     feed.innerHTML=`
       <div class="home-dashboard">
-        <header class="home-dashboard-heading"><div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>تابع تقدم بطولتك من مكان واحد.</p></div><span class="home-status-chip is-live"><i></i> بطولة جارية</span></header>
+        <header class="home-dashboard-heading"><div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>تابع تقدم بطولتك من مكان واحد.</p></div><span class="home-status-chip is-live" id="home-live-status"><i></i> بطولة جارية</span></header>
         <section class="home-current-panel"><div><span class="home-panel-kicker">البطولة الحالية</span><h2>${UI.escapeHtml(current.name)}</h2><p>${current.matches.filter(m=>m.played).length} مباراة مكتملة من ${current.matches.filter(m=>!m.isBye).length}</p></div><a class="btn btn-primary" href="#/tournament?id=${current.id}">فتح البطولة</a></section>
         <section class="home-live-grid">
           <article class="home-info-card"><span>المباراة القادمة</span>${next?`<b>${name(next.homeId)} <em>VS</em> ${name(next.awayId)}</b><small>${next.stage==="knockout"?"دور إقصائي":`الجولة ${next.round}`}</small>`:`<b>لا توجد مباريات متبقية</b>`}</article>

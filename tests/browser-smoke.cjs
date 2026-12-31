@@ -31,6 +31,7 @@ let browser;
     }, null, { timeout: 15000 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "home should not overflow horizontally on a 390px screen");
     assert.equal(await page.locator(".home-dashboard-heading").count(), 1, "home should show a clear dashboard heading");
+    assert.equal(await page.locator(".home-topstrip").count(), 0, "duplicate status strip should not consume dashboard space");
     assert.equal(await page.locator(".home-empty-panel").count(), 1, "empty home should show a dedicated primary action panel");
     assert.equal(await page.locator(".home-shortcut-card").count(), 3, "home should separate tournament, player, and history shortcuts");
     assert.equal(await page.locator(".topbar-brand-text").innerText(), "Efootball\\nMasters", "header should use the supplied Efootball Masters brand lockup");
