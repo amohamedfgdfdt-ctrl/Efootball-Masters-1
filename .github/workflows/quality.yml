@@ -1,0 +1,29 @@
+name: Quality checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "rebuild/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run UI text tests
+        run: node --test tests/no-emoji.test.cjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/app.js
+          node --check js/database.js
+          node --check js/sidebar.js
+          node --check js/no-emoji.js
