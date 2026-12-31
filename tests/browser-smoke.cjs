@@ -51,11 +51,29 @@ let browser;
     }, null, { timeout: 10000 });
     assert.equal(await page.locator("#form-create-tournament").count(), 1, "new tournament form should be present");
 
+    await page.locator("#t-name").fill("Automated Knockout Test");
+    await page.locator('#type-grid [data-type="knockout"]').click();
+    await page.locator("#wizard-next").click();
+    await page.waitForFunction(() => !document.querySelector('[data-wizard-panel="2"]').hidden);
+
+    for (let i = 1; i <= 4; i++) {
+      await page.locator("#new-player-name").fill("CI Player " + i);
+      await page.locator("#add-player-btn").click();
+      await page.waitForFunction(count => Number(document.querySelector("#selected-count").textContent) === count, i);
+    }
+
+    await page.locator("#wizard-next").click();
+    await page.locator("#t-playercount").fill("4");
+    await page.locator('#form-create-tournament button[type="submit"]').click();
+    await page.waitForFunction(() => /^#\/tournament\?id=/.test(location.hash), null, { timeout: 20000 });
+    await page.waitForSelector(".bracket-viewer .bracket-round", { timeout: 10000 });
+    assert.equal(await page.locator(".bracket-viewer .bracket-round").count(), 2, "four-player knockout should render semifinal and final rounds");
+
     const visibleText = await page.locator("body").innerText();
     assert.doesNotMatch(visibleText, /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u, "visible UI must not contain emoji glyphs");
     assert.equal(pageErrors.length, 0, "browser should not report uncaught JavaScript errors: " + pageErrors.join("; "));
 
-    process.stdout.write("Browser smoke passed: boot, sidebar, all eight routes, new-tournament form, and emoji-free visible text.\n");
+    process.stdout.write("Browser smoke passed: boot, sidebar, all eight routes, tournament creation, knockout bracket rendering, and emoji-free visible text.\\n");
   } finally {
     if (browser) await browser.close();
     server.kill();
