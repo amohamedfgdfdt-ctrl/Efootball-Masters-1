@@ -14,7 +14,7 @@
     menu:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
   };
   const groups = [
-    {id:"manage",label:"إدارة البطولة",icon:"trophy",items:[{view:"tournament",label:"البطولات",icon:"trophy"},{view:"player",label:"اللاعبون",icon:"medal"}]},
+    {id:"manage",label:"إدارة البطولة",icon:"trophy",items:[{view:"tournament",label:"البطولات",icon:"trophy"},{view:"player",label:"متحف اللاعب",icon:"medal"}]},
     {id:"results",label:"النتائج والإحصائيات",icon:"chart",items:[
       {view:"leaderboard",label:"الترتيب",icon:"table"},
       {view:"statistics",label:"الإحصائيات",icon:"chart"},
