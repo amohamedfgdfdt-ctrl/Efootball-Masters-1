@@ -17,7 +17,7 @@
   ]);
 
   const flagPattern = /\p{Regional_Indicator}{2}/gu;
-  const emojiPattern = /(?:[0-9#*]\uFE0F?\u20E3)|(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*(?:[\u{1F3FB}-\u{1F3FF}])?)/gu;
+  const emojiPattern = /\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*(?:[\u{1F3FB}-\u{1F3FF}])?/gu;
 
   function stripEmoji(value) {
     let text = String(value ?? "");
@@ -25,7 +25,7 @@
     text = text.replace(flagPattern, pair => Array.from(pair, char =>
       String.fromCharCode(char.codePointAt(0) - 0x1F1E6 + 65)
     ).join(""));
-    return text.replace(emojiPattern, "").replace(/\uFE0F|\uFE0E|\u200D|\u20E3/g, "");
+    return text.replace(/([0-9#*])\uFE0F?\u20E3/gu, "$1").replace(emojiPattern, "").replace(/[\uFE0F\uFE0E\u200D\u20E3\u{E0020}-\u{E007F}]/gu, "");
   }
 
   function sanitizeNode(node) {
