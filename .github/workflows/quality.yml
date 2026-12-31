@@ -21,6 +21,12 @@ jobs:
           node-version: 20
       - name: Run UI text tests
         run: node --test tests/no-emoji.test.cjs
+      - name: Install browser smoke-test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke test
+        run: node tests/browser-smoke.cjs
       - name: Check JavaScript syntax
         run: |
           for file in js/database.js js/app.js js/sidebar.js js/no-emoji.js js/core/*.js js/views/*.js; do

@@ -1,0 +1,66 @@
+"use strict";
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const port = 4173;
+const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", root], { stdio: "ignore" });
+let browser;
+
+(async () => {
+  try {
+    await new Promise(resolve => setTimeout(resolve, 900));
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce"
+    });
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+
+    await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForFunction(() => {
+      const home = document.querySelector('.eftm-view[data-view="home"]');
+      return home && home.style.display === "block";
+    }, null, { timeout: 15000 });
+
+    const menu = page.locator(".topbar-menu-btn");
+    await menu.waitFor({ state: "visible" });
+    await menu.click();
+    await page.waitForFunction(() => document.querySelector(".eftm-drawer")?.classList.contains("is-open"));
+    assert.equal(await page.locator(".eftm-drawer [data-view]").count(), 8, "sidebar should expose all eight destinations");
+
+    await page.getByRole("button", { name: /النظام/ }).click();
+    await page.locator('.eftm-drawer a[data-view="settings"]').click();
+    await page.waitForFunction(() => document.querySelector('.eftm-view[data-view="settings"]')?.style.display === "block");
+
+    for (const view of ["home", "tournament", "leaderboard", "statistics", "history", "settings", "halloffame", "player"]) {
+      await page.evaluate(viewName => { location.hash = "/" + viewName; }, view);
+      await page.waitForFunction(viewName => {
+        const target = document.querySelector('.eftm-view[data-view="' + viewName + '"]');
+        return target && target.style.display === "block";
+      }, view, { timeout: 10000 });
+    }
+
+    await page.evaluate(() => { location.hash = "/tournament?action=new"; });
+    await page.waitForFunction(() => {
+      const form = document.querySelector("#view-create");
+      return form && form.style.display === "block";
+    }, null, { timeout: 10000 });
+    assert.equal(await page.locator("#form-create-tournament").count(), 1, "new tournament form should be present");
+
+    const visibleText = await page.locator("body").innerText();
+    assert.doesNotMatch(visibleText, /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u, "visible UI must not contain emoji glyphs");
+    assert.equal(pageErrors.length, 0, "browser should not report uncaught JavaScript errors: " + pageErrors.join("; "));
+
+    process.stdout.write("Browser smoke passed: boot, sidebar, all eight routes, new-tournament form, and emoji-free visible text.\n");
+  } finally {
+    if (browser) await browser.close();
+    server.kill();
+  }
+})().catch(error => {
+  process.stderr.write(String(error.stack || error) + "\n");
+  process.exitCode = 1;
+});
