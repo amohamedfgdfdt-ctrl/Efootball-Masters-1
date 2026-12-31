@@ -693,6 +693,7 @@
   /* Country flags use image assets; club teams retain generated crests. */
   function flagCountryCode(flag) {
     if (typeof flag !== "string" || !flag) return null;
+    if (flag.startsWith("🏴")) return "gb-eng";
     const regional = Array.from(flag).map(char => char.codePointAt(0)).filter(code => code >= 0x1F1E6 && code <= 0x1F1FF);
     if (regional.length === 2) return String.fromCharCode(regional[0]-0x1F1E6+65, regional[1]-0x1F1E6+65).toLowerCase();
     return null;
