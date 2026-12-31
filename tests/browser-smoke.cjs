@@ -30,6 +30,13 @@ let browser;
       return home && home.style.display === "block";
     }, null, { timeout: 15000 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "home should not overflow horizontally on a 390px screen");
+    assert.equal(await page.locator(".home-dashboard-heading").count(), 1, "home should show a clear dashboard heading");
+    assert.equal(await page.locator(".home-topstrip").count(), 0, "duplicate status strip should not consume dashboard space");
+    assert.equal(await page.locator(".home-empty-panel").count(), 1, "empty home should show a dedicated primary action panel");
+    assert.equal(await page.locator(".home-shortcut-card").count(), 3, "home should separate tournament, player, and history shortcuts");
+    assert.equal(await page.locator(".topbar-brand-text").innerText(), "Efootball\nMasters", "header should use the supplied Efootball Masters brand lockup");
+    assert.equal(await page.locator(".eftm-logo-badge img").getAttribute("src"), "./assets/brand-mark.svg", "header should use the new M brand mark");
+    assert.equal((await page.locator("body").innerText()).includes("/div>"), false, "broken literal closing tag must not appear on the page");
 
     assert.equal(await page.locator("html").getAttribute("data-mode"), "dark", "saved light preference must not override the fixed theme");
 
@@ -148,7 +155,7 @@ let browser;
     assert.doesNotMatch(visibleText, /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u, "visible UI must not contain emoji glyphs");
     assert.equal(pageErrors.length, 0, "browser should not report uncaught JavaScript errors: " + pageErrors.join("; "));
 
-    process.stdout.write("Browser smoke passed: boot, sidebar, all eight routes, tournament creation, knockout bracket rendering, and emoji-free visible text.\\n");
+    process.stdout.write("Browser smoke passed: dashboard layout, M brand lockup, malformed HTML regression, sidebar, eight routes, knockout progression/completion, league standings, cup qualification, and emoji-free visible text.\\n");
   } finally {
     if (browser) await browser.close();
     server.kill();

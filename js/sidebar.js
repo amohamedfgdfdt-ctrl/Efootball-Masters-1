@@ -84,7 +84,7 @@
     drawer.id="eftm-side-drawer";
     drawer.setAttribute("aria-label","القائمة الرئيسية");
     drawer.innerHTML=
-      '<div class="eftm-drawer-head"><div class="eftm-drawer-mark">'+icon.trophy+'</div>'+
+      '<div class="eftm-drawer-head"><div class="eftm-drawer-mark"><img src="./assets/brand-mark.svg" alt="" width="30" height="30"></div>'+
       '<div class="eftm-drawer-brand"><strong>EFOOTBALL MASTERS</strong><span>TOURNAMENT CONTROL CENTER</span></div>'+
       '<button type="button" class="eftm-drawer-close" aria-label="إغلاق القائمة">'+icon.close+'</button></div>'+
       '<nav class="eftm-drawer-body" aria-label="أقسام الموقع"><div id="eftm-drawer-items"></div></nav>'+
