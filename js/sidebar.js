@@ -25,7 +25,7 @@
   ];
   function currentView(){
     const value=(location.hash.split("?")[0]||"").replace(/^#\/?/,"");
-    return value||"home";
+    return ["home","tournament","leaderboard","statistics","history","settings","halloffame","player"].includes(value)?value:"home";
   }
   function activeGroup(view){return groups.find(g=>g.items.some(item=>item.view===view))?.id||"";}
   function makeLink(item,home){
