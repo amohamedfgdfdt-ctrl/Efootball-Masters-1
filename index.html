@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Efootball Masters — إدارة بطولات إيفوتبول</title>
+<meta name="description" content="Efootball Masters: منصة لإدارة بطولات إيفوتبول بين الأصدقاء — دوريات وكؤوس ومجموعات، نتائج وترتيب وإحصائيات وسجل وقاعة مشاهير ومتحف لاعبين.">
+<meta name="theme-color" content="#090B0E">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="./index.html">
+<link rel="icon" href="./assets/brand-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Efootball Masters">
+<meta property="og:description" content="بطولات احترافية .. منافسة أقوى .. متعة أكبر">
+<meta property="og:image" content="./assets/icon-512.png">
+<meta property="og:locale" content="ar_EG">
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/base.css">
+<link rel="stylesheet" href="./css/components.css">
+<link rel="stylesheet" href="./css/pages.css">
+</head>
+<body>
+<a class="skip-link" href="#view">تخطَّ إلى المحتوى</a>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="القائمة الرئيسية">
+    <div class="sidebar__brand">
+      <img src="./assets/brand-lockup.svg" alt="Efootball Masters" class="sidebar__logo" width="196" height="44">
+    </div>
+    <nav class="sidebar__nav" id="sidebarNav"></nav>
+    <div class="sidebar__foot">
+      <div class="sidebar__status" id="cloudStatus" data-state="local">
+        <span class="dot"></span><span class="sidebar__status-text">وضع محلي</span>
+      </div>
+      <div class="sidebar__version">الإصدار <span id="appVersion">2.3.0</span></div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <button class="icon-btn topbar__menu" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="sidebar"></button>
+      <a class="topbar__brand" href="#/" aria-label="Efootball Masters — الرئيسية">
+        <img src="./assets/brand-mark.svg" alt="" width="28" height="28">
+        <span class="topbar__brand-text">Efootball <b>Masters</b></span>
+      </a>
+      <div class="topbar__actions">
+        <button class="icon-btn" id="notifBtn" type="button" aria-label="الإشعارات" aria-haspopup="true" aria-expanded="false"></button>
+        <a class="btn btn--primary btn--sm topbar__cta" href="#/create">
+          <span class="btn__icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>بطولة جديدة</span>
+        </a>
+      </div>
+      <div class="popover" id="notifPopover" hidden></div>
+    </header>
+
+    <main class="main" id="view" tabindex="-1"></main>
+
+    <footer class="app-footer">
+      <span>Efootball Masters — كل البيانات محفوظة على جهازك</span>
+      <span class="app-footer__sep"></span>
+      <a href="#/about">حول الموقع</a>
+    </footer>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+<div class="modal-root" id="modalRoot"></div>
+
+<noscript>
+  <div style="padding:24px;text-align:center">هذا الموقع يحتاج تشغيل JavaScript لعرض البطولات والنتائج.</div>
+</noscript>
+
+<script src="./js/db/catalog.js"></script>
+<script src="./js/db/crests.js"></script>
+<script src="./js/db/storage.js"></script>
+<script src="./js/db/cloud.js"></script>
+<script src="./js/db/players.js"></script>
+<script src="./js/logic/draw.js"></script>
+<script src="./js/logic/league.js"></script>
+<script src="./js/logic/groups.js"></script>
+<script src="./js/logic/cup.js"></script>
+<script src="./js/logic/stats.js"></script>
+<script src="./js/db/tournaments.js"></script>
+<script src="./js/core/icons.js"></script>
+<script src="./js/core/ui.js"></script>
+<script src="./js/core/share.js"></script>
+<script src="./js/core/resultcard.js"></script>
+<script src="./js/core/router.js"></script>
+<script src="./js/views/home.js"></script>
+<script src="./js/views/tournaments.js"></script>
+<script src="./js/views/create.js"></script>
+<script src="./js/views/tournament.js"></script>
+<script src="./js/views/standings.js"></script>
+<script src="./js/views/history.js"></script>
+<script src="./js/views/halloffame.js"></script>
+<script src="./js/views/players.js"></script>
+<script src="./js/views/player.js"></script>
+<script src="./js/views/settings.js"></script>
+<script src="./js/views/about.js"></script>
+<script src="./js/views/shared.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
