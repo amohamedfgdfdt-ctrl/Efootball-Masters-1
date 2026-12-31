@@ -713,7 +713,7 @@
   function badgeHTML(glyph, colors, sizeClass) {
     const c = colors || DB.DEFAULT_THEME;
     const cls = sizeClass ? `eftm-badge ${sizeClass}` : "eftm-badge";
-    const safeGlyph = typeof glyph === "string" ? (glyph.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "") || "◆") : glyph;;
+    const safeGlyph = typeof glyph === "string" ? (glyph.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "") || "◆") : glyph;
     return `<span class="${cls}" style="--b-primary:${c.primary};--b-secondary:${c.secondary};--b-accent:${c.accent};">${safeGlyph}</span>`;
   }
 
@@ -1102,7 +1102,7 @@ const ViewHome = (function(){
   function renderHomeFeed(){
     const DB=EFTM_DB,UI=EFTM_UI,dash=DB.computeHomeDashboard();
     const current=dash.currentTournament?DB.getTournament(dash.currentTournament.id):null;
-    document.getElementById("home-live-status").textContent=current?`🔴 ${current.name} جارية الآن`:"لا توجد بطولة نشطة";
+    document.getElementById("home-live-status").textContent=current?`● ${current.name} جارية الآن`:"لا توجد بطولة نشطة";
     if(!current){document.getElementById("home-feed").innerHTML=`<div class="feed-hero home-empty-hero"><div class="feed-card-head"><h3>ابدأ بطولة أصحابك</h3></div><p>أضف اللاعبين، أنشئ البطولة، ثم سجّل النتائج وتابع الترتيب.</p><a class="btn btn-primary" href="#/tournament?action=new">إنشاء بطولة جديدة</a></div>`;return;}
     const standings=current.type==="cup"?DB.computeGroupStandings(current,0):DB.computeStandings(current);
     const top=standings.slice(0,3),next=current.matches.find(m=>!m.played&&!m.isBye&&m.homeId&&m.awayId);
@@ -1151,7 +1151,7 @@ function initCreateForm(){
   document.getElementById("page-title").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:27px;height:27px"><path d="M12 5v14M5 12h14"/></svg> بطولة جديدة`;
   document.getElementById("open-delete-players-btn").onclick = () => { UI.Sound.click(); openDeletePlayersModal(); };
   const logoGrid = document.getElementById("t-logo-grid");
-  logoGrid.innerHTML = LOGOS.map(l => `<div class="choice ${l==='🏆'?'selected':''}" data-logo="${l}">${l}</div>`).join("");
+  logoGrid.innerHTML = LOGOS.map(l => `<div class="choice ${l==='كأس'?'selected':''}" data-logo="${l}">${l}</div>`).join("");
   logoGrid.onclick = e => { const c = e.target.closest(".choice"); if(!c) return;
     logoGrid.querySelectorAll(".choice").forEach(x=>x.classList.remove("selected")); c.classList.add("selected"); UI.Sound.click(); };
 
@@ -1527,7 +1527,7 @@ function renderResume(){
   document.getElementById("resume-tournaments-list").innerHTML = trns.length ? trns.map(t => `
     <a href="#/tournament?id=${t.id}" class="squad-item" style="margin-bottom:8px;">
       ${UI.tournamentBadge(t)}
-      <span class="squad-text"><b>${UI.escapeHtml(t.name)}</b><span>${t.type === 'league' ? '🏁 دوري' : t.type === 'cup' ? '🏆 كأس' : '⚔ خروج مغلوب'} · ${t.matches.filter(m=>m.played).length}/${t.matches.length} مباراة</span></span>
+      <span class="squad-text"><b>${UI.escapeHtml(t.name)}</b><span>${t.type === 'league' ? 'دوري' : t.type === 'cup' ? 'كأس' : 'خروج مغلوب'} · ${t.matches.filter(m=>m.played).length}/${t.matches.length} مباراة</span></span>
       <span class="squad-arrow">‹</span>
     </a>`).join("") : `<div class="empty-state"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><path d="M4 12h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 12v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6Z"/></svg></span>لا توجد بطولات جارية</div>`;
 
