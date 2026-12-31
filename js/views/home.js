@@ -24,6 +24,17 @@ const ViewHome = (function(){
     plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="width:15px;height:15px;"><path d="M12 5v14M5 12h14"/></svg>`,
   };
 
+  function brandBanner(){
+    return `<section class="home-brand-banner" aria-label="Efootball Masters">
+      <div class="home-brand-lockup">
+        <img src="./assets/brand-mark.svg" alt="" width="92" height="92">
+        <span class="home-brand-divider"></span>
+        <div class="home-brand-copy"><strong>Efootball <em>Masters</em></strong><small>بطولات احترافية .. منافسة أقوى .. متعة أكبر</small></div>
+      </div>
+      <div class="home-brand-ball" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="47"/><path d="m60 13 18 17-7 23H49l-7-23ZM18 37l24-7M102 37 78 30M13 67l26-14 20 18-8 25-24 4M107 67 81 53 71 77l8 23 24 4M42 107l17-11 20 11"/></svg></div>
+    </section>`;
+  }
+
   /* --- Each feed card is a small pure function of the dashboard data ---
      making the home page a *generated* feed instead of a fixed layout: the
      set and order of cards on screen depends on what's actually going on,
