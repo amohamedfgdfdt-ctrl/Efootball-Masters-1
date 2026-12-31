@@ -160,6 +160,7 @@ const ViewHome = (function(){
               <a class="home-shortcut-card" href="#/tournament?action=new"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M12 14v3M9 20h6M10 17h4v3h-4Z"/></svg></span><span><b>البطولات</b><small>إنشاء وإدارة بطولة</small></span><i>←</i></a>
               <a class="home-shortcut-card" href="#/player"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>اللاعبون</b><small>إدارة قائمة اللاعبين</small></span><i>←</i></a>
               <a class="home-shortcut-card" href="#/history"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span><b>سجل البطولات</b><small>العودة للنتائج السابقة</small></span><i>←</i></a>
+              <a class="home-shortcut-card" href="#/halloffame"><span class="home-shortcut-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8.5 12.5-1.5 7L12 17l5 2.5-1.5-7"/></svg></span><span><b>قاعة المشاهير</b><small>الأبطال والإنجازات</small></span><i>←</i></a>
             </div>
           </section>
         </div>`;
