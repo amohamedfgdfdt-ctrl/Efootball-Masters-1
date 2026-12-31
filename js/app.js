@@ -24,7 +24,7 @@
     const mode = db.settings.theme || "dark";
     document.documentElement.setAttribute("data-mode", mode);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.content = mode === "light" ? "#F3F5F8" : "#10141D";
+    if (themeMeta) themeMeta.content = mode === "light" ? "#F3F8F5" : "#0B1210";
   }
 
   function toggleTheme() {
