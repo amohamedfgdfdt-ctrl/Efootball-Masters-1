@@ -1,3 +1,4 @@
+# Publishes the exact efootball-final.zip archive; this workflow is retained for deployment.
 name: Publish uploaded Efootball Masters archive
 
 on:
