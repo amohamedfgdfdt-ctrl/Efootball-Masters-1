@@ -24,7 +24,7 @@
     const mode = db.settings.theme || "dark";
     document.documentElement.setAttribute("data-mode", mode);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.content = mode === "light" ? "#F3F5F8" : "#10141D";
+    if (themeMeta) themeMeta.content = mode === "light" ? "#F3F8F5" : "#0B1210";
   }
 
   function toggleTheme() {
@@ -2910,6 +2910,28 @@ document.addEventListener("DOMContentLoaded", () => {
   maybeShowBackupReminder();
   maybeShowFirstRunGuide();
   EFTM_DB.initCloudSyncIfConfigured();
+  const archiveImportButton = document.getElementById("archive-import-btn");
+  const archiveImportStatus = document.getElementById("archive-import-status");
+  if (archiveImportButton && window.EFTM_ARCHIVE_MIGRATION) {
+    const archivePreview = window.EFTM_ARCHIVE_MIGRATION.preview();
+    archiveImportStatus.textContent = archivePreview.error || (archivePreview.available
+      ? `تم العثور على ${archivePreview.players} لاعب و${archivePreview.tournaments} بطولة من النسخة السابقة.`
+      : archivePreview.alreadyDone ? "تم تنفيذ الاستيراد سابقاً على هذا الجهاز." : "لا توجد بيانات من النسخة السابقة على هذا الجهاز.");
+    archiveImportButton.disabled = !archivePreview.available;
+    archiveImportButton.addEventListener("click", () => {
+      if (!window.confirm("سيتم دمج البيانات مع بياناتك الحالية مع الاحتفاظ بنسخة احتياطية من المصدر. هل تريد المتابعة؟")) return;
+      try {
+        const result = window.EFTM_ARCHIVE_MIGRATION.run();
+        archiveImportStatus.textContent = `اكتمل الاستيراد: ${result.addedPlayers} لاعب جديد و${result.addedTournaments} بطولة جديدة.`;
+        archiveImportButton.disabled = true;
+        EFTM_UI.toast("تم استيراد البيانات مع الاحتفاظ بالنسخة الأصلية", "✓");
+        renderRoute();
+      } catch (error) {
+        archiveImportStatus.textContent = error.message || "تعذر استيراد البيانات.";
+        EFTM_UI.toast(error.message || "تعذر استيراد البيانات", "⚠️");
+      }
+    });
+  }
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("./sw.js", { scope: "./" })
       .catch(error => console.warn("Offline cache registration failed:", error));

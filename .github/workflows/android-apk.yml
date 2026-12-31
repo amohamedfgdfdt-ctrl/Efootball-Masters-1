@@ -2,6 +2,9 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - rebuild/full-ui-architecture-2026-12-30
   push:
     branches:
       - main
@@ -51,7 +54,9 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/database.js
+          node --check js/migration/archive-v1.js
           node --check js/app.js
+          npm test
 
       - name: Install Capacitor
         run: npm install --no-audit --no-fund
@@ -60,7 +65,9 @@ jobs:
         run: |
           mkdir -p www/js www/assets
           cp index.html styles.css rebuild.css manifest.webmanifest www/
+          mkdir -p www/js/migration
           cp js/database.js js/app.js www/js/
+          cp js/migration/archive-v1.js www/js/migration/
           cp assets/icon.svg www/assets/
 
       - name: Generate Android project
@@ -89,6 +96,7 @@ jobs:
           retention-days: 30
 
       - name: Publish preview APK download
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/rebuild/full-ui-architecture-2026-12-30'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-preview

@@ -3833,6 +3833,39 @@ function deleteTournament(id) {
   if (t) pushNotification(`تم حذف بطولة: ${t.name}`, "🗑");
 }
 
+/* Continue imported EFM v1 UCL / group tournaments with the current knockout engine.
+   Existing imported brackets are left untouched; this only creates a bracket when the
+   imported format's qualification phase is complete and no knockout fixtures exist. */
+function progressImportedArchiveBracket(t) {
+  if (!t || !t.archiveType || t.matches.some(m => m.stage === "knockout")) return;
+  const activeIds = ids => ids.filter(id => id && id !== "__BYE__" && !(t.withdrawnPlayerIds || []).includes(id));
+  if (t.archiveType === "ucl") {
+    const phase = t.matches.filter(m => m.stage !== "knockout");
+    if (!phase.length || !phase.every(m => m.played)) return;
+    const rows = computeStandings(t).filter(r => activeIds([r.id]).length);
+    const count = Math.max(2, Math.min(Number(t.archiveQualifiers) || 8, rows.length));
+    const qualified = rows.slice(0, count).map(r => r.id);
+    if (qualified.length >= 2) t.matches.push(...generateKnockout(qualified, Number(t.archiveKoLegs) > 1));
+    return;
+  }
+  if (t.archiveType !== "wc" && t.archiveType !== "euro") return;
+  const groupMatches = t.matches.filter(m => m.stage === "group");
+  if (!groupMatches.length || !groupMatches.every(m => m.played) || !Array.isArray(t.groups) || !t.groups.length) return;
+  const tables = t.groups.map((g, i) => computeGroupStandings(t, i).filter(r => activeIds([r.id]).length));
+  let qualified = tables.flatMap(rows => rows.slice(0, 2).map(r => r.id));
+  if (t.archiveType === "euro") {
+    const third = tables.map(rows => rows[2]).filter(Boolean).sort((a, b) =>
+      (b.pts / Math.max(1, b.played || b.p || 0)) - (a.pts / Math.max(1, a.played || a.p || 0)) ||
+      (b.gd / Math.max(1, b.played || b.p || 0)) - (a.gd / Math.max(1, a.played || a.p || 0)) ||
+      (b.gf / Math.max(1, b.played || b.p || 0)) - (a.gf / Math.max(1, a.played || a.p || 0)));
+    let size = 1;
+    while (size < qualified.length) size *= 2;
+    qualified.push(...third.slice(0, Math.max(0, size - qualified.length)).map(r => r.id));
+  }
+  qualified = [...new Set(qualified)];
+  if (qualified.length >= 2) t.matches.push(...generateKnockout(qualified, Number(t.archiveKoLegs) > 1));
+}
+
 /* Record / update a match result and update career stats incrementally-safe
    (recomputation-based to avoid double counting on edits). penaltyHome/
    penaltyAway are the actual shootout score, only used (and only stored)
@@ -3856,6 +3889,7 @@ function recordResult(tournamentId, matchId, homeGoals, awayGoals, penaltyHome, 
       m.penaltyHome = null; m.penaltyAway = null; m.penaltyWinner = null;
     }
   }
+  progressImportedArchiveBracket(t);
   if (t.type === "cup") {
     progressCupFromGroupsToKnockout(t); // no-op unless the group stage just completed
   }
