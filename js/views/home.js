@@ -134,6 +134,7 @@ const ViewHome = (function(){
     if(!current){
       feed.innerHTML=`
         <div class="home-dashboard">
+          ${brandBanner()}
           <header class="home-dashboard-heading">
             <div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>كل بطولاتك ونتائج أصحابك في مكان واحد.</p></div>
             <span class="home-status-chip" id="home-live-status"><i></i> لا توجد بطولة نشطة</span>
@@ -160,6 +161,7 @@ const ViewHome = (function(){
     const name=id=>{const p=DB.getPlayer(id);return p?UI.escapeHtml(p.name):"—";};
     feed.innerHTML=`
       <div class="home-dashboard">
+          ${brandBanner()}
         <header class="home-dashboard-heading"><div class="home-heading-copy"><span class="home-eyebrow">EFOOTBALL MASTERS / CONTROL CENTER</span><h1>لوحة البطولات</h1><p>تابع تقدم بطولتك من مكان واحد.</p></div><span class="home-status-chip is-live" id="home-live-status"><i></i> بطولة جارية</span></header>
         <section class="home-current-panel"><div><span class="home-panel-kicker">البطولة الحالية</span><h2>${UI.escapeHtml(current.name)}</h2><p>${current.matches.filter(m=>m.played).length} مباراة مكتملة من ${current.matches.filter(m=>!m.isBye).length}</p></div><a class="btn btn-primary" href="#/tournament?id=${current.id}">فتح البطولة</a></section>
         <section class="home-live-grid">

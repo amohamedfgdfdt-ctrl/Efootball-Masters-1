@@ -298,7 +298,7 @@ th,td{padding:11px 10px}
 #view-create .wizard-panel[hidden]{display:none!important}
 @media(min-width:900px){
   #app{max-width:1440px}
-  .eftm-drawer{transform:translateX(0);right:0;width:248px;height:calc(100vh - 68px);top:68px;border-left:1px solid rgba(214,173,96,.14);box-shadow:none}
+  .eftm-drawer{transform:translateX(0);left:0;right:auto;width:248px;height:calc(100vh - 68px);top:68px;border-left:0;border-right:1px solid rgba(214,173,96,.14);box-shadow:none}
   .eftm-drawer-backdrop{display:none!important}
   .eftm-drawer-close{display:none!important}
   #app{margin-right:248px;margin-left:0;max-width:calc(100% - 248px);padding-inline:22px}
@@ -330,4 +330,46 @@ th,td{padding:11px 10px}
   #view-create #type-grid{grid-template-columns:1fr}
   #view-create #t-logo-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
   #view-create #t-logo-grid .choice{font-size:10px}
+}
+
+/* Reference-matched brand hero and desktop dashboard grid */
+.home-brand-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:194px;overflow:hidden;padding:24px clamp(22px,4vw,46px);border:1px solid rgba(214,173,96,.23);border-radius:22px;background:radial-gradient(ellipse at 85% 50%,rgba(214,173,96,.13),transparent 38%),linear-gradient(112deg,#08090C 0%,#11141A 56%,#08090C 100%);box-shadow:0 16px 40px rgba(0,0,0,.28);isolation:isolate}
+.home-brand-banner:before,.home-brand-banner:after{content:"";position:absolute;z-index:-1;width:46%;height:1px;background:linear-gradient(90deg,transparent,rgba(214,173,96,.55),transparent);transform:rotate(-24deg);pointer-events:none}
+.home-brand-banner:before{left:-10%;top:24%}.home-brand-banner:after{right:-9%;bottom:20%}
+.home-brand-lockup{display:flex;align-items:center;gap:25px;min-width:0}
+.home-brand-lockup>img{width:112px;height:112px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 8px 18px rgba(214,173,96,.14))}
+.home-brand-divider{width:2px;height:108px;background:linear-gradient(180deg,transparent,#D6AD60,transparent);flex:0 0 auto}
+.home-brand-copy{display:grid;gap:9px;min-width:0}
+.home-brand-copy strong{font-size:clamp(28px,3.6vw,48px);line-height:1.08;letter-spacing:-1.3px;color:#F5F5F2;white-space:nowrap}
+.home-brand-copy strong em{color:#D6AD60;font-style:normal}
+.home-brand-copy small{color:#B5B2AA;font-size:clamp(12px,1.3vw,16px)}
+.home-brand-ball{width:160px;height:160px;display:grid;place-items:center;flex:0 0 auto;color:rgba(214,173,96,.48);border:1px solid rgba(214,173,96,.12);border-radius:50%;background:radial-gradient(circle,rgba(214,173,96,.1),transparent 68%)}
+.home-brand-ball svg{width:112px;height:112px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 5px 16px rgba(214,173,96,.16))}
+.home-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.home-dashboard{gap:20px}
+.home-empty-panel{background:linear-gradient(110deg,#171A20,#20242B)!important;border-color:rgba(214,173,96,.22)!important}
+.home-panel-art{color:#D6AD60!important}
+.home-panel-art .home-art-ring{border-color:rgba(214,173,96,.32)}
+@media(max-width:899px){
+ .home-brand-banner{min-height:126px;padding:15px 16px;border-radius:17px;gap:8px}
+ .home-brand-lockup{gap:12px}
+ .home-brand-lockup>img{width:58px;height:58px}
+ .home-brand-divider{height:58px}
+ .home-brand-copy{gap:5px}
+ .home-brand-copy strong{font-size:clamp(18px,5.2vw,25px);letter-spacing:-.5px}
+ .home-brand-copy small{font-size:10px;line-height:1.5}
+ .home-brand-ball{width:76px;height:76px}
+ .home-brand-ball svg{width:54px;height:54px}
+ .home-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){
+ .home-brand-banner{min-height:112px;padding:12px}
+ .home-brand-lockup{gap:9px}
+ .home-brand-lockup>img{width:48px;height:48px}
+ .home-brand-divider{height:48px}
+ .home-brand-copy strong{font-size:18px}
+ .home-brand-copy small{font-size:9px}
+ .home-brand-ball{width:56px;height:56px}
+ .home-brand-ball svg{width:40px;height:40px}
+ .home-shortcut-grid{grid-template-columns:1fr}
 }
