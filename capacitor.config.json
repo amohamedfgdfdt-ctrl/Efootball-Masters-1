@@ -1,8 +1,0 @@
-{
-  "appId": "com.efm.tournamentmaster",
-  "appName": "eFootball Masters",
-  "webDir": "www",
-  "android": {
-    "allowMixedContent": false
-  }
-}
