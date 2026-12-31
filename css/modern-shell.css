@@ -126,3 +126,23 @@ body.eftm-drawer-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .eftm-drawer,.eftm-drawer-backdrop,.eftm-drawer-links,.topbar-menu-btn{transition:none!important}
 }
+
+/* Keep the exact same palette even if an old saved preference says light. */
+:root[data-mode="light"]{
+  color-scheme:dark!important;
+  --bg-void:#090B0E;--bg-panel:#191C22;--bg-panel-2:#20242B;--bg-panel-3:#282D35;
+  --border:rgba(242,217,160,.10);--border-strong:rgba(214,173,96,.28);
+  --text:#F5F5F2;--text-muted:#B5B2AA;--text-dim:#85827B;
+  --pitch:#D6AD60;--pitch-dim:#A87E35;--gold:#F2D9A0;--ice:#D6AD60;
+  --league-primary:#191C22;--league-secondary:#D6AD60;--league-accent:#F2D9A0;
+  --me-bg:#090B0E;--me-surface:#191C22;--me-surface-2:#20242B;--me-surface-3:#282D35;
+  --me-text:#F5F5F2;--me-muted:#B5B2AA;--me-dim:#85827B;--me-border:rgba(242,217,160,.10);
+  --me-accent:#D6AD60;--me-accent-ink:#17130D;--me-teal:#D6AD60;--me-gold:#F2D9A0;
+  --me-danger:#E36D6D;--me-shadow:0 14px 34px rgba(0,0,0,.24);
+}
+.topbar-menu-btn:focus-visible,.eftm-drawer button:focus-visible,.eftm-drawer a:focus-visible{
+  outline:2px solid #F2D9A0;outline-offset:3px;
+}
+.eftm-drawer-body{scrollbar-width:thin;scrollbar-color:rgba(214,173,96,.28) transparent}
+.eftm-drawer-body::-webkit-scrollbar{width:4px}
+.eftm-drawer-body::-webkit-scrollbar-thumb{background:rgba(214,173,96,.28);border-radius:8px}
