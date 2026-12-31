@@ -23,7 +23,6 @@ jobs:
         run: node --test tests/no-emoji.test.cjs
       - name: Check JavaScript syntax
         run: |
-          node --check js/app.js
-          node --check js/database.js
-          node --check js/sidebar.js
-          node --check js/no-emoji.js
+          for file in js/database.js js/app.js js/sidebar.js js/no-emoji.js js/core/*.js js/views/*.js; do
+            node --check "$file"
+          done

@@ -1,5 +1,5 @@
-const CACHE_NAME = "eftm-shell-v4";
-const APP_SHELL = ["./","./index.html","./styles.css","./rebuild.css","./js/database.js","./js/app.js","./manifest.webmanifest","./assets/icon.svg","./css/modern-shell.css","./js/sidebar.js","./js/no-emoji.js"];
+const CACHE_NAME = "eftm-shell-v5";
+const APP_SHELL = ["./","./index.html","./styles.css","./rebuild.css","./js/database.js","./manifest.webmanifest","./assets/icon.svg","./css/modern-shell.css","./js/sidebar.js","./js/no-emoji.js","./js/core/ui.js","./js/core/router.js","./js/views/home.js","./js/views/tournament.js","./js/views/leaderboard.js","./js/views/statistics.js","./js/views/history.js","./js/views/settings.js","./js/views/halloffame.js","./js/views/player.js","./js/core/bootstrap.js"]
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("eftm-shell-") && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", event => {
