@@ -732,7 +732,7 @@ function renderFixtures(t){
   const label=stage==="knockout"?koStageLabel(round,koTotalRounds(matches.filter(m=>m.stage==="knockout"))):stage==="group"?"دور المجموعات — الجولة "+round:"الجولة "+round;
   const groups={};selected.forEach(m=>{const gi=m.groupIndex??0;(groups[gi]=groups[gi]||[]).push(m);});
   const body=t.type==="cup"&&stage==="group"?Object.keys(groups).map(i=>'<div class="fixture-group-title">'+(t.groups?.[i]?.name||"المجموعة")+'</div>'+groups[i].map(m=>matchRowHTML(t,m)).join("")).join(""):selected.map(m=>matchRowHTML(t,m)).join("");
-  const bracketMatches=t.type==="knockout"?matches.filter(m=>m.stage==="knockout"):[];
+  const bracketMatches=(t.type==="knockout"||t.type==="cup")?matches.filter(m=>m.stage==="knockout"):[];
   const bracketHTML=bracketMatches.length?'<div class="section-title" style="font-size:18px;margin:8px 0 14px;">مسار البطولة</div>'+renderBracketHTML(t,bracketMatches):"";
   host.innerHTML=bracketHTML+'<div class="fixture-round-nav"><button type="button" class="btn btn-sm" data-round-step="-1" '+(index===0?"disabled":"")+' aria-label="الجولة السابقة">‹</button><strong>'+label+'</strong><span>'+(index+1)+' / '+keys.length+'</span><button type="button" class="btn btn-sm" data-round-step="1" '+(index===keys.length-1?"disabled":"")+' aria-label="الجولة التالية">›</button></div>'+body;
   wireBracketZoom(host);
