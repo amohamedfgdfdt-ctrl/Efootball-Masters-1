@@ -8,7 +8,8 @@
   "use strict";
   const EFTM = root.EFTM = root.EFTM || {};
 
-  const W = 1080, H = 1350;
+  const W = 1080;
+  let H = 1350;   // recomputed per card (taller when match results are included)
   const GOLD = "#D6AD60";
   const GOLD_DIM = "rgba(214,173,96,0.55)";
   const TEXT = "#F3F0E9";
@@ -203,10 +204,61 @@
     ctx.lineTo(W - 96, H - 132);
     ctx.stroke();
     drawText(ctx, "Efootball Masters", 96, H - 84, { size: 24, weight: 700, color: GOLD_DIM, align: "left" });
-    drawText(ctx, "بطولات إيفوتبول بين الأصدقاء", W - 96, H - 84, { size: 22, weight: 500, color: DIM, align: "right" });
+    drawText(ctx, "بطولات إيفوتبول بين الشلة", W - 96, H - 84, { size: 22, weight: 500, color: DIM, align: "right" });
+  }
+
+  /* Match results drawn exactly like the standings table. */
+  function matchPanel(ctx, sec, top, rowH) {
+    const x = 96, w = W - 192;
+    const headH = 44;
+    const h = headH + sec.items.length * rowH + 18;
+
+    drawText(ctx, sec.title, x + w - 6, top + 30, { size: 28, weight: 800, color: GOLD, align: "right" });
+    drawText(ctx, sec.done + "/" + sec.items.length, x + 6, top + 30, { size: 21, weight: 600, color: DIM, align: "left" });
+
+    const pt = top + 44;
+    ctx.fillStyle = "rgba(255,255,255,0.025)";
+    roundRect(ctx, x, pt, w, h, 22); ctx.fill();
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1.5;
+    roundRect(ctx, x, pt, w, h, 22); ctx.stroke();
+
+    sec.items.forEach((m, i) => {
+      const y = pt + headH + i * rowH;
+      if (i % 2 === 0) {
+        ctx.fillStyle = "rgba(255,255,255,0.022)";
+        roundRect(ctx, x + 12, y - 4, w - 24, rowH - 6, 12); ctx.fill();
+      }
+      const homeWin = m.played && m.hg > m.ag;
+      const awayWin = m.played && m.ag > m.hg;
+      const mid = x + w / 2;
+      drawText(ctx, m.home, x + w - 26, y + rowH * 0.64, { size: 27, weight: homeWin ? 800 : 600, color: homeWin ? GOLD : TEXT, align: "right", maxWidth: 300 });
+      drawText(ctx, m.away, x + 26, y + rowH * 0.64, { size: 27, weight: awayWin ? 800 : 600, color: awayWin ? GOLD : TEXT, align: "left", maxWidth: 300 });
+      const pw = 104, ph = Math.min(42, rowH - 12);
+      ctx.fillStyle = m.played ? "rgba(214,173,96,0.10)" : "rgba(255,255,255,0.04)";
+      roundRect(ctx, mid - pw / 2, y + (rowH - ph) / 2, pw, ph, 10); ctx.fill();
+      ctx.strokeStyle = m.played ? GOLD_DIM : LINE; ctx.lineWidth = 1.2;
+      roundRect(ctx, mid - pw / 2, y + (rowH - ph) / 2, pw, ph, 10); ctx.stroke();
+      drawText(ctx, m.played ? (m.hg + " - " + m.ag) : "—", mid, y + rowH * 0.64, { size: 25, weight: 800, color: m.played ? TEXT : DIM, align: "center" });
+    });
+    return pt + h;
   }
 
   function draw(spec) {
+
+    const secs = spec.sections || [];
+    const totalMatches = secs.reduce((n, s) => n + s.items.length, 0);
+    const rows = Math.min(spec.rows.length, spec.maxRows || 99);
+    const titleLen = String(spec.title || "").length;
+    const titleLines = titleLen > 26 ? 2 : 1;
+    const rowH = rows <= 6 ? 92 : rows <= 10 ? 78 : 68;
+    const secRowH = totalMatches <= 24 ? 70 : totalMatches <= 60 ? 58 : 48;
+
+    let total = 196 + 60 + titleLines * 72 + 60 + 46 + 148 + 38;
+    total += 56 + rows * rowH + 22;
+    if (spec.banner) total += 26 + 130;
+    secs.forEach(s => { total += 34 + 44 + (44 + s.items.length * secRowH + 18); });
+    H = Math.max(1350, Math.round(total + 150));
+
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -226,17 +278,14 @@
 
     y = heroStats(ctx, spec.stats, y) + 38;
 
-    const rows = Math.min(spec.rows.length, spec.maxRows || 6);
-    const headH = 56, padH = 22, bannerH = spec.banner ? 130 : 0;
-    const available = (H - 140) - y;
-    const rowH = rows
-      ? Math.max(70, Math.min(96, Math.floor((available - headH - padH - bannerH) / rows)))
-      : 70;
-    const blockH = headH + rows * rowH + padH + bannerH;
-    const offset = Math.max(0, Math.round((available - blockH) / 2));
-    const tableTop = y + offset;
-    const tableBottom = tablePanel(ctx, spec, tableTop, rowH);
-    if (spec.banner) banner(ctx, spec.banner.text, spec.banner.sub, tableBottom + 26);
+    let tableBottom = tablePanel(ctx, spec, y, rowH);
+    if (spec.banner) tableBottom = banner(ctx, spec.banner.text, spec.banner.sub, tableBottom + 26);
+
+    let sy = tableBottom + 34;
+    secs.forEach(sec => {
+      sy = matchPanel(ctx, sec, sy, secRowH) + 34;
+    });
+
     footer(ctx);
     return canvas;
   }
@@ -268,6 +317,35 @@
     return { rows: rows, groupName: grouped ? (t.groups[0].name || "المجموعة الأولى") : null };
   }
 
+  /* Every match, grouped by round (or group), in the same shape the table uses. */
+  function matchSections(t) {
+    const isGroupCup = t.type === "cup" && t.groups && t.groups.length;
+    const list = t.matches.filter(m => !m.isBye && m.homeId && m.awayId);
+    const map = new Map();
+    list.forEach(m => {
+      let key, title;
+      if (m.stage === "group" && isGroupCup) {
+        const g = (typeof m.groupIndex === "number") ? t.groups[m.groupIndex] : null;
+        key = "g" + (m.groupIndex || 0);
+        title = g ? (g.name || "دور المجموعات") : "دور المجموعات";
+      } else if (t.type === "league" || m.stage === "league") {
+        key = "r" + m.round;
+        title = "الجولة " + m.round;
+      } else {
+        key = "k" + m.round;
+        title = "الدور " + m.round;
+      }
+      if (!map.has(key)) map.set(key, { key: key, title: title, round: m.round || 0, items: [], done: 0 });
+      const bucket = map.get(key);
+      bucket.items.push({
+        home: nameOf(m.homeId), away: nameOf(m.awayId),
+        hg: m.homeGoals, ag: m.awayGoals, played: !!m.played
+      });
+      if (m.played) bucket.done++;
+    });
+    return Array.from(map.values()).sort((a, b) => a.round - b.round);
+  }
+
   function tournamentSpec(t) {
     const table = standingsOf(t);
     const rows = table.rows.map(r => ({ rank: r.rank, name: nameOf(r.id), team: teamName(r.id, t), played: r.played, pts: r.pts }));
@@ -286,6 +364,7 @@
       ],
       nameHeader: "اللاعب",
       rows: rows,
+      sections: matchSections(t),
       banner: champion
         ? { text: "البطل: " + nameOf(champion), sub: "الفائز باللقب" }
         : (rows.length ? { text: "المتصدر: " + rows[0].name, sub: rows[0].pts + " نقطة بعد " + matchesWord(rows[0].played) } : null)

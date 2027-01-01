@@ -310,6 +310,7 @@
               (f === "all" ? "الكل" : f === "pending" ? "لم تُلعب" : "منتهية") + "</button>").join("") +
           "</div>" +
           '<div class="row gap-8" style="margin-inline-start:auto">' +
+            '<button class="btn btn--ghost btn--sm" type="button" data-act="results-sheet">' + icons.get("share", 15) + "مشاركة النتائج</button>" +
             (!completed && !readonly ? '<button class="btn btn--ghost btn--sm" type="button" data-act="add-player">' + icons.get("plus", 15) + "لاعب</button>" : "") +
             (!completed && !readonly ? '<button class="btn btn--ghost btn--sm" type="button" data-act="manage">' + icons.get("users", 15) + "إدارة اللاعبين</button>" : "") +
           "</div>" +
@@ -397,8 +398,14 @@
     if (addBtn) addBtn.addEventListener("click", () => openAddPlayer(t, rerender));
     const manageBtn = rootEl.querySelector('[data-act="manage"]');
     if (manageBtn) manageBtn.addEventListener("click", () => openManagePlayers(t, rerender));
+    const openShareMenu = () => {
+      if (EFTM.sheets) EFTM.sheets.menu(t);
+      else EFTM.resultCard.open("tournament", t);
+    };
     const cardBtn = rootEl.querySelector('[data-act="result-card"]');
-    if (cardBtn) cardBtn.addEventListener("click", () => EFTM.resultCard.open("tournament", t));
+    if (cardBtn) cardBtn.addEventListener("click", openShareMenu);
+    const sheetBtn = rootEl.querySelector('[data-act="results-sheet"]');
+    if (sheetBtn) sheetBtn.addEventListener("click", openShareMenu);
     const shareBtn = rootEl.querySelector('[data-act="share"]');
     if (shareBtn) shareBtn.addEventListener("click", () => EFTM.share.openSheet(t));
     const dupBtn = rootEl.querySelector('[data-act="duplicate"]');
