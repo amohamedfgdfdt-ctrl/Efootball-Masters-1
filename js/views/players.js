@@ -130,8 +130,7 @@
           }));
 
     const rerender = () => render(rootEl);
-    const addBtn = rootEl.querySelector('[data-act="add"]');
-    if (addBtn) addBtn.addEventListener("click", () => openPlayerModal(null, rerender));
+    rootEl.querySelectorAll('[data-act="add"]').forEach(b => b.addEventListener("click", () => openPlayerModal(null, rerender)));
     rootEl.querySelectorAll('[data-act="edit"]').forEach(b => b.addEventListener("click", () => {
       const id = b.closest("[data-id]").getAttribute("data-id");
       openPlayerModal(getPlayer(id), rerender);
