@@ -1,0 +1,33 @@
+name: Publish site v8
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish8.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch, extract and commit the site
+        run: |
+          set -e
+          curl -fL -o /tmp/site.zip "https://files.catbox.moe/bd4jx5.zip"
+          unzip -tq /tmp/site.zip
+          mkdir -p /tmp/site
+          unzip -q /tmp/site.zip -d /tmp/site
+          test -f /tmp/site/index.html
+          test -f /tmp/site/efootball.apk
+          rm -rf /tmp/site/.github
+          cp -r /tmp/site/. .
+          rm -f site-patched.zip efootball-final.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Efootball Masters 2.4.4: dropdown closes on select + taken clubs locked" || true
+          git push
