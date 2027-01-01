@@ -212,8 +212,9 @@
     if (!options.length) { ui.toast("كل اللاعبين المسجّلين موجودون بالفعل في البطولة", "error"); return; }
     ui.modal({
       title: "إضافة لاعب إلى البطولة",
-      body: '<div class="field"><label class="label">اللاعب</label>' +
-        '<select class="select" data-role="pick">' + options.map(p => '<option value="' + ui.esc(p.id) + '">' + ui.esc(p.name) + "</option>").join("") + "</select></div>" +
+      body: '<div class="field"><span class="label">اللاعب</span>' +
+        ui.dropdown({ role: "pick", name: "pick", value: options[0].id,
+          options: options.map(p => ({ value: p.id, label: p.name, icon: ui.playerBadge(p, "sm") })) }) + "</div>" +
         '<p class="hint">سيتم توليد مباريات اللاعب الجديد تلقائيًا حسب نظام البطولة.</p>',
       footer: '<button class="btn btn--primary" type="button" data-act="add">إضافة</button>' +
               '<button class="btn btn--ghost" type="button" data-act="cancel">إلغاء</button>',
@@ -233,7 +234,7 @@
     const rows = t.playerIds.filter(id => id !== "__BYE__").map(id => {
       const p = playerObj(id, t);
       const withdrawn = (t.withdrawnPlayerIds || []).includes(id);
-      return '<div class="list__row"><span class="avatar avatar--sm">' + ui.esc(ui.initials(p.name)) + "</span>" +
+      return '<div class="list__row">' + ui.playerBadge(p, "sm") +
         '<div class="list__main"><div class="list__title">' + ui.esc(p.name) + "</div>" +
         '<div class="list__sub">' + (withdrawn ? "منسحب" : "مشارك") + "</div></div>" +
         (withdrawn ? "" : '<button class="btn btn--quiet btn--sm" type="button" data-withdraw="' + ui.esc(id) + '">انسحاب</button>') +

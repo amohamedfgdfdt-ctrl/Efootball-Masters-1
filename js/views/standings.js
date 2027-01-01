@@ -50,10 +50,14 @@
           '<p class="page-head__sub">كل الأرقام محسوبة من نتائج المباريات المسجّلة فعليًا.</p></div>' +
       "</div>" +
       '<div class="panel-toolbar">' +
-        '<select class="select" style="max-width:280px" data-role="scope">' +
-          '<option value="all"' + (state.scope === "all" ? " selected" : "") + ">كل البطولات (المسيرة)</option>" +
-          tournaments.map(t => '<option value="' + ui.esc(t.id) + '"' + (state.scope === t.id ? " selected" : "") + ">" + ui.esc(t.name) + (t.status === "completed" ? " — مكتملة" : "") + "</option>").join("") +
-        "</select>" +
+        '<div style="max-width:280px;width:100%">' + ui.dropdown({
+          role: "scope", name: "scope", value: state.scope,
+          options: [{ value: "all", label: "كل البطولات (المسيرة)", icon: icons.get("table", 17, "dd__ico-svg") }]
+            .concat(tournaments.map(t => ({
+              value: t.id, label: t.name + (t.status === "completed" ? " — مكتملة" : ""),
+              icon: icons.get(ui.emblemIcon(t), 17, "dd__ico-svg")
+            })))
+        }) + "</div>" +
         '<label class="search grow" style="max-width:300px">' + icons.get("search", 16) +
           '<input class="input" type="search" placeholder="ابحث باسم اللاعب" value="' + ui.esc(state.query) + '" data-role="search">' +
         "</label>" +

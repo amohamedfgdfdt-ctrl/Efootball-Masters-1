@@ -10,18 +10,21 @@
   const state = { query: "" };
 
   function catalogOptions(selected) {
-    const list = [];
     const leagues = (typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || [];
     const cups = (typeof CUPS !== "undefined" && CUPS) || root.CUPS || [];
-    leagues.forEach(l => list.push({ id: l.id, name: l.name }));
-    cups.forEach(c => list.push({ id: c.id, name: c.name }));
-    return list.map(x => '<option value="' + ui.esc(x.id) + '"' + (selected === x.id ? " selected" : "") + ">" + ui.esc(x.name) + "</option>").join("");
+    return leagues.map(l => ({ value: l.id, label: l.name, icon: ui.leagueBadge(l.id) }))
+      .concat(cups.map(c => ({ value: c.id, label: c.name, icon: icons.get("trophy", 17, "dd__ico-svg") })));
   }
 
   function teamOptions(catalogId, selected) {
     const teams = catalogId ? teamsFor(catalogId) : [];
-    return '<option value="">بدون فريق</option>' + teams.map(t =>
-      '<option value="' + ui.esc(t.id) + '"' + (selected === t.id ? " selected" : "") + ">" + ui.esc(t.name) + "</option>").join("");
+    return [{ value: "", label: "بدون فريق", icon: "" }].concat(teams.map(t => ({
+      value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalogId, teamId: t.id, team: t.name })
+    })));
+  }
+
+  function teamDropdown(catalogId, selected) {
+    return ui.dropdown({ role: "team", name: "team", value: selected || "", options: teamOptions(catalogId, selected) });
   }
 
   function playerForm(player) {
@@ -31,10 +34,10 @@
       '<div class="field"><label class="label" for="pName">اسم اللاعب <span class="req">*</span></label>' +
         '<input class="input" id="pName" type="text" maxlength="32" value="' + ui.esc(isEdit ? player.name : "") + '" placeholder="مثال: محمد صلاح" data-role="name"></div>' +
       '<div class="grid grid--2">' +
-        '<div class="field"><label class="label" for="pCatalog">الفريق من</label>' +
-          '<select class="select" id="pCatalog" data-role="catalog">' + catalogOptions(catalog) + "</select></div>" +
-        '<div class="field"><label class="label" for="pTeam">الفريق</label>' +
-          '<select class="select" id="pTeam" data-role="team">' + teamOptions(catalog, isEdit ? player.teamId : "") + "</select></div>" +
+        '<div class="field"><span class="label">الفريق من</span>' +
+          ui.dropdown({ role: "catalog", name: "catalog", value: catalog, options: catalogOptions(catalog) }) + "</div>" +
+        '<div class="field"><span class="label">الفريق</span>' +
+          '<div data-role="teamWrap">' + teamDropdown(catalog, isEdit ? player.teamId : "") + "</div></div>" +
       "</div></div>";
   }
 
@@ -48,15 +51,18 @@
       onMount: (el, close) => {
         const nameIn = el.querySelector('[data-role="name"]');
         const catIn = el.querySelector('[data-role="catalog"]');
-        const teamIn = el.querySelector('[data-role="team"]');
-        catIn.addEventListener("change", () => { teamIn.innerHTML = teamOptions(catIn.value, ""); });
+        catIn.addEventListener("change", () => {
+          const wrap = el.querySelector('[data-role="teamWrap"]');
+          if (wrap) wrap.innerHTML = teamDropdown(catIn.value, "");
+        });
         el.querySelector('[data-act="cancel"]').addEventListener("click", close);
         el.querySelector('[data-act="save"]').addEventListener("click", () => {
           const name = nameIn.value.trim();
           if (name.length < 2) { ui.toast("اكتب اسم اللاعب (حرفان على الأقل)", "error"); nameIn.focus(); return; }
           const dup = allPlayers().find(p => p.name.trim().toLowerCase() === name.toLowerCase() && (!isEdit || p.id !== player.id));
           if (dup) { ui.toast("اللاعب «" + dup.name + "» مسجّل بالفعل", "error"); return; }
-          const teamId = teamIn.value || null;
+          const teamIn = el.querySelector('[data-role="team"]');
+          const teamId = (teamIn && teamIn.value) || null;
           const team = teamId ? (teamsFor(catIn.value).find(t => t.id === teamId) || null) : null;
           if (isEdit) {
             const p = getPlayer(player.id);
@@ -99,7 +105,7 @@
             const c = p.career || {};
             return '<article class="player-card" data-id="' + ui.esc(p.id) + '">' +
               '<div class="player-card__top">' +
-                '<span class="avatar">' + ui.esc(ui.initials(p.name)) + "</span>" +
+                ui.playerBadge(p, "lg") +
                 '<div class="grow" style="min-width:0"><div class="player-card__name truncate">' + ui.esc(p.name) + "</div>" +
                 '<div class="player-card__team">' + ui.teamBadge(p) + "<span class='truncate'>" + ui.esc(p.team || "بدون فريق") + "</span></div></div>" +
                 '<span class="badge badge--gold">' + icons.get("star", 11) + "مستوى " + ui.num(p.level) + "</span>" +

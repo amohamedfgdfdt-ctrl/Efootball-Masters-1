@@ -85,7 +85,11 @@
 
   function stepOne() {
     const isLeague = S.type === "league";
-    const leagues = ((typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || []).map(l => '<option value="' + ui.esc(l.id) + '"' + (S.leagueId === l.id ? " selected" : "") + ">" + ui.esc(l.name) + "</option>").join("");
+    const leagueList = (typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || [];
+    const leagues = ui.dropdown({
+      role: "league", name: "league", value: S.leagueId,
+      options: leagueList.map(l => ({ value: l.id, label: l.name, icon: ui.leagueBadge(l.id) }))
+    });
     return '<div class="wizard__panel">' +
       '<h2 class="wizard__title">اسم البطولة ونوعها</h2>' +
       '<p class="wizard__sub">اختر اسمًا واضحًا ونوع المنافسة. يمكنك تغيير الشعار والاسم في أي وقت لاحق.</p>' +
@@ -101,7 +105,7 @@
               '<span class="option-card__desc">' + ui.esc(t.desc) + "</span></span></button>").join("") + "</div></div>" +
         (isLeague
           ? '<div class="field"><label class="label" for="tLeague">الدوري</label>' +
-            '<select class="select" id="tLeague" data-role="league">' + leagues + "</select>" +
+            leagues +
             '<span class="hint">يظهر اسم الدوري في البطاقة والترتيب.</span></div>'
           : "") +
         '<div class="field"><span class="label">شعار البطولة</span>' +
@@ -131,7 +135,7 @@
               const on = S.players.includes(p.id);
               return '<button type="button" class="player-pool__row' + (on ? " is-selected" : "") + '" data-player="' + ui.esc(p.id) + '">' +
                 '<span class="check' + (on ? " is-checked" : "") + '">' + icons.get("check", 13) + "</span>" +
-                '<span class="avatar avatar--sm">' + ui.esc(ui.initials(p.name)) + "</span>" +
+                ui.playerBadge(p, "sm") +
                 '<span class="grow" style="min-width:0"><span class="small strong truncate" style="display:block">' + ui.esc(p.name) + "</span>" +
                 '<span class="tiny dim truncate" style="display:block">' + ui.esc(p.team || "بدون فريق") + "</span></span>" +
                 "</button>";
@@ -143,8 +147,13 @@
             '<span class="label">إضافة لاعب جديد</span>' +
             '<input class="input" type="text" maxlength="32" placeholder="اسم اللاعب" value="' + ui.esc(S.newName) + '" data-role="newName">' +
             (teams.length
-              ? '<select class="select" data-role="newTeam"><option value="">بدون فريق</option>' +
-                teams.map(t => '<option value="' + ui.esc(t.id) + '"' + (S.newTeam === t.id ? " selected" : "") + ">" + ui.esc(t.name) + "</option>").join("") + "</select>"
+              ? ui.dropdown({
+                  role: "newTeam", name: "newTeam", value: S.newTeam,
+                  placeholder: "بدون فريق",
+                  options: [{ value: "", label: "بدون فريق", icon: "" }].concat(teams.map(t => ({
+                    value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalog, teamId: t.id, team: t.name })
+                  })))
+                })
               : '<input class="input" type="text" maxlength="32" placeholder="الفريق (اختياري)" value="' + ui.esc(S.newTeam) + '" data-role="newTeamText">') +
             '<button class="btn btn--gold btn--block" type="button" data-role="addPlayer">' + icons.get("plus", 16) + "إضافة واختيار</button>" +
           "</div>" +
@@ -154,13 +163,17 @@
               ? '<div class="selected-list">' + selected.map(p => {
                   const pick = needsNationalTeam(p);
                   const picked = S.playerTeams[p.id] || "";
-                  return '<div class="selected-item"><span class="avatar avatar--sm">' + ui.esc(ui.initials(p.name)) + "</span>" +
+                  return '<div class="selected-item">' + ui.playerBadge(p, "sm") +
                     '<span class="grow" style="min-width:0"><span class="selected-item__name truncate">' + ui.esc(p.name) + "</span>" +
                     (pick
-                      ? '<select class="select select--mini" data-team-for="' + ui.esc(p.id) + '">' +
-                          '<option value="">اختر منتخبًا…</option>' +
-                          teams.map(t => '<option value="' + ui.esc(t.id) + '"' + (picked === t.id ? " selected" : "") + ">" + ui.esc(t.name) + "</option>").join("") +
-                        "</select>"
+                      ? ui.dropdown({
+                          role: "teamFor", name: "teamFor", value: picked, cls: "dd--mini",
+                          placeholder: "اختر منتخبًا…",
+                          attrs: { "data-team-for": p.id },
+                          options: [{ value: "", label: "اختر منتخبًا…", icon: "" }].concat(teams.map(t => ({
+                            value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalog, teamId: t.id, team: t.name })
+                          })))
+                        })
                       : '<span class="selected-item__team tiny dim truncate">' + ui.esc(p.team || "بدون فريق") + "</span>") +
                     "</span>" +
                     '<button type="button" class="remove" data-remove="' + ui.esc(p.id) + '" aria-label="إزالة">' + icons.get("x", 14) + "</button></div>";
@@ -195,14 +208,12 @@
       '<p class="wizard__sub">سيتم توزيع اللاعبين عشوائيًا على المجموعات، ثم يتأهل الأوائل إلى الأدوار الإقصائية.</p>' +
       '<div class="stack gap-16">' +
         '<div class="grid grid--2">' +
-          '<div class="field"><label class="label" for="gSize">عدد اللاعبين في المجموعة</label>' +
-            '<select class="select" id="gSize" data-role="groupSize">' +
-              [2, 3, 4, 5].map(n => '<option value="' + n + '"' + (S.groupSize === n ? " selected" : "") + ">" + ui.num(n) + " لاعبين</option>").join("") +
-            "</select></div>" +
-          '<div class="field"><label class="label" for="qCount">عدد المتأهلين من كل مجموعة</label>' +
-            '<select class="select" id="qCount" data-role="qualifiers">' +
-              [1, 2, 3, 4].map(n => '<option value="' + n + '"' + (S.qualifiers === n ? " selected" : "") + ">" + ui.num(n) + (n === 1 ? " لاعب" : " لاعبين") + "</option>").join("") +
-            "</select></div>" +
+          '<div class="field"><span class="label">عدد اللاعبين في المجموعة</span>' +
+            ui.dropdown({ role: "groupSize", name: "groupSize", value: S.groupSize,
+              options: [2, 3, 4, 5].map(n => ({ value: n, label: ui.num(n) + " لاعبين" })) }) + "</div>" +
+          '<div class="field"><span class="label">عدد المتأهلين من كل مجموعة</span>' +
+            ui.dropdown({ role: "qualifiers", name: "qualifiers", value: S.qualifiers,
+              options: [1, 2, 3, 4].map(n => ({ value: n, label: ui.num(n) + (n === 1 ? " لاعب" : " لاعبين") })) }) + "</div>" +
         "</div>" +
         '<div class="review-row"><span class="k">عدد المجموعات المتوقع</span><span class="v">' + ui.num(groups) + " مجموعات · " + ui.num(groups * S.qualifiers) + " متأهل</span></div>" +
         '<div class="field"><span class="label">نظام المواجهات</span>' +

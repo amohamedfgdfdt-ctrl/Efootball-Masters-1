@@ -1,5 +1,5 @@
 /* Efootball Masters — service worker (app shell cache) */
-const CACHE_NAME = "efm-shell-v6";
+const CACHE_NAME = "efm-shell-v7";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/tokens.css", "./css/base.css", "./css/components.css", "./css/pages.css",

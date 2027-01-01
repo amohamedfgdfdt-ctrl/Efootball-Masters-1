@@ -208,7 +208,7 @@
 
   /* علامة الفريق: شعار محلي لو موجود، وإلا علم المنتخب أو مربع لون النادي. */
   function teamBadge(player, cls) {
-    const size = cls === "flag--lg" ? "flag--lg" : "";
+    const size = cls === "flag--lg" ? "flag--lg" : cls === "xl" ? "mark--xl" : cls === "lg" ? "mark--lg" : "";
     if (!player || !player.teamId) return '<span class="crest"></span>';
     const team = (typeof findTeam === "function") ? findTeam(player.teamCatalog, player.teamId) : null;
     const title = (team && team.name) || player.team || "";
@@ -346,12 +346,198 @@
     }
   }
 
+
+  /* ---------- league logo ---------- */
+  function leagueBadge(leagueId) {
+    const map = (typeof LEAGUE_LOGOS !== "undefined" && LEAGUE_LOGOS) || {};
+    const file = map[leagueId];
+    if (!file) return icons.get("globe", 18, "dd__ico-svg");
+    return '<img class="dd__img dd__img--league" src="./assets/leagues/' + esc(file) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  }
+
+  /* Player badge: the club crest (or national flag) instead of an initials circle.
+     Falls back to the initials avatar only when the player has no team at all. */
+  function playerBadge(player, size) {
+    if (player && player.teamId) return teamBadge(player, size);
+    const cls = size === "xl" ? " avatar--lg" : size === "lg" ? " avatar--lg" : size === "sm" ? " avatar--sm" : "";
+    return '<span class="avatar' + cls + '">' + esc(initials(player && player.name)) + "</span>";
+  }
+
+  /* ---------- custom dropdown (replaces every native <select>) ----------
+     Markup: .dd > hidden input + .dd__btn + .dd__menu.
+     Behaviour is delegated once on document, so views only render markup. */
+  function dropdown(opts) {
+    const o = opts || {};
+    const value = o.value == null ? "" : String(o.value);
+    const options = (o.options || []).map(x => ({
+      value: x.value == null ? "" : String(x.value),
+      label: x.label == null ? "" : String(x.label),
+      icon: x.icon || "",
+      meta: x.meta || ""
+    }));
+    const sel = options.find(x => x.value === value) || null;
+    const attrs = o.attrs || {};
+    const attrStr = Object.keys(attrs).map(k => " " + k + '="' + esc(attrs[k]) + '"').join("");
+    return '<div class="dd' + (o.cls ? " " + o.cls : "") + '" data-dd>' +
+      '<input type="hidden" data-role="' + esc(o.role || o.name || "") + '"' +
+        (o.name ? ' name="' + esc(o.name) + '"' : "") + attrStr + ' value="' + esc(value) + '">' +
+      '<button type="button" class="dd__btn" aria-haspopup="listbox" aria-expanded="false">' +
+        '<span class="dd__value"><span class="dd__ico">' + (sel ? sel.icon : "") + '</span>' +
+        '<span class="dd__label">' + esc(sel ? sel.label : (o.placeholder || "اختر")) + '</span></span>' +
+        icons.get("chevronDown", 16, "dd__chev") +
+      "</button>" +
+      '<div class="dd__menu" role="listbox" hidden>' +
+        options.map(x =>
+          '<button type="button" class="dd__opt' + (x.value === value ? " is-selected" : "") + '" role="option" aria-selected="' + (x.value === value) + '" data-val="' + esc(x.value) + '">' +
+            '<span class="dd__ico">' + x.icon + '</span><span class="dd__opt-label">' + esc(x.label) + '</span>' +
+            (x.meta ? '<span class="dd__opt-meta">' + esc(x.meta) + "</span>" : "") +
+          "</button>").join("") +
+      "</div></div>";
+  }
+
+  let ddOpenedAt = 0;
+  function ddCloseAll(except) {
+    document.querySelectorAll(".dd.is-open").forEach(dd => {
+      if (dd === except) return;
+      ddToggle(dd, false);
+    });
+  }
+
+  /* Removes any menu whose dropdown was re-rendered away while it was open. */
+  function ddCleanup() {
+    ddCloseAll();
+    document.querySelectorAll("body > .dd__menu").forEach(menu => {
+      if (!menu._placeholder || !menu._placeholder.parentNode) menu.remove();
+      else if (!document.contains(menu._placeholder)) menu.remove();
+    });
+  }
+
+  function ddToggle(dd, open) {
+    if (!dd) return;
+    const btn = dd.querySelector(".dd__btn");
+    const menu = dd._menu || dd.querySelector(".dd__menu");
+    if (!btn || !menu) return;
+    dd._menu = menu;
+    menu._dd = dd;
+    dd.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    menu.hidden = !open;
+    if (open) {
+      // Move the menu to <body> so no transformed/overflow ancestor can clip it.
+      if (!menu._placeholder) {
+        const ph = document.createComment("dd-anchor");
+        menu.parentNode.insertBefore(ph, menu);
+        menu._placeholder = ph;
+      }
+      document.body.appendChild(menu);
+      // Fixed positioning keeps the menu above cards, scroll areas and modals.
+      const r = btn.getBoundingClientRect();
+      const gap = 6;
+      const below = window.innerHeight - r.bottom - gap - 10;
+      const above = r.top - gap - 10;
+      const maxH = Math.min(300, Math.max(140, below >= 170 ? below : above));
+      const openUp = below < 170 && above > below;
+      menu.style.position = "fixed";
+      menu.style.width = Math.round(r.width) + "px";
+      menu.style.right = Math.round(window.innerWidth - r.right) + "px";
+      menu.style.left = "auto";
+      menu.style.maxHeight = Math.round(maxH) + "px";
+      menu.style.top = Math.round(openUp ? Math.max(8, r.top - gap - maxH) : r.bottom + gap) + "px";
+      ddOpenedAt = Date.now();
+      const sel = menu.querySelector(".dd__opt.is-selected") || menu.querySelector(".dd__opt");
+      if (sel) menu.scrollTop = Math.max(0, sel.offsetTop - Math.round(menu.clientHeight / 2) + Math.round(sel.offsetHeight / 2));
+    } else {
+      menu.style.position = "";
+      menu.style.width = "";
+      menu.style.right = "";
+      menu.style.top = "";
+      menu.style.maxHeight = "";
+      if (menu._placeholder && menu._placeholder.parentNode) {
+        menu._placeholder.parentNode.replaceChild(menu, menu._placeholder);
+        menu._placeholder = null;
+      }
+    }
+  }
+
+  window.addEventListener("resize", () => ddCloseAll());
+  document.addEventListener("scroll", e => {
+    if (Date.now() - ddOpenedAt < 500) return;
+    if (e.target && e.target.closest && e.target.closest(".dd__menu")) return;
+    ddCloseAll();
+  }, true);
+
+  document.addEventListener("click", e => {
+    const opt = e.target.closest(".dd__opt");
+    if (opt) {
+      const menuEl = opt.closest(".dd__menu");
+      const dd = opt.closest(".dd") || (menuEl && menuEl._dd);
+      if (!dd) return;
+      const input = dd.querySelector('input[type="hidden"]');
+      if (!input) return;
+      input.value = opt.getAttribute("data-val") || "";
+      const ico = dd.querySelector(".dd__value .dd__ico");
+      const lbl = dd.querySelector(".dd__value .dd__label");
+      const optIco = opt.querySelector(".dd__ico");
+      if (ico && optIco) ico.innerHTML = optIco.innerHTML;
+      const optLbl = opt.querySelector(".dd__opt-label");
+      if (lbl && optLbl) lbl.textContent = optLbl.textContent;
+      dd.querySelectorAll(".dd__opt").forEach(x => {
+        const on = x === opt;
+        x.classList.toggle("is-selected", on);
+        x.setAttribute("aria-selected", String(on));
+      });
+      ddCloseAll();
+      dd.querySelector(".dd__btn").focus({ preventScroll: true });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
+    const btn = e.target.closest(".dd__btn");
+    if (btn) {
+      ddCleanup();
+      const dd = btn.closest(".dd");
+      const willOpen = !dd.classList.contains("is-open");
+      ddCloseAll(dd);
+      ddToggle(dd, willOpen);
+      return;
+    }
+    if (!e.target.closest(".dd")) ddCloseAll();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { ddCloseAll(); return; }
+    const dd = e.target.closest && e.target.closest(".dd");
+    if (!dd) return;
+    const btn = dd.querySelector(".dd__btn");
+    const menu = dd._menu || dd.querySelector(".dd__menu");
+    if (!btn || !menu) return;
+    const opts = Array.from(menu.querySelectorAll(".dd__opt"));
+    const open = dd.classList.contains("is-open");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) { ddCloseAll(dd); ddToggle(dd, true); }
+      const idx = opts.indexOf(document.activeElement);
+      const next = e.key === "ArrowDown"
+        ? (idx < 0 ? 0 : Math.min(opts.length - 1, idx + 1))
+        : (idx < 0 ? opts.length - 1 : Math.max(0, idx - 1));
+      if (opts[next]) opts[next].focus();
+    } else if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+      if (document.activeElement === btn) {
+        e.preventDefault();
+        ddCloseAll(dd); ddToggle(dd, true);
+        if (opts[0]) opts[0].focus();
+      }
+    } else if (e.key === "Tab" && open) {
+      ddCloseAll();
+    }
+  });
+
   root.EFTM.ui = {
     esc: esc, num: num, pct: pct, date: date, dateShort: dateShort, ago: ago, initials: initials,
     toast: toast, modal: modal, confirm: confirmDialog, empty: empty,
     openDrawer: openDrawer, closeDrawer: closeDrawer, drawerOpen: drawerOpen,
     compInfo: compInfo, lastForm: lastForm, formChips: formChips, typeInfo: typeInfo, emblemIcon: emblemIcon, EMBLEM_ICONS: EMBLEM_ICONS, typeBadge: typeBadge, isNational: isNational,
-    teamBadge: teamBadge, teamOf: teamOf, playerCell: playerCell, progress: progress, trendBadge: trendBadge,
+    teamBadge: teamBadge, teamOf: teamOf, playerCell: playerCell, playerBadge: playerBadge, progress: progress, trendBadge: trendBadge,
+    leagueBadge: leagueBadge, dropdown: dropdown, closeDropdowns: ddCleanup,
     standingsTable: standingsTable, roundLabel: roundLabel, debounce: debounce, busy: busy,
     icon: function (name, size, cls) { return icons.get(name, size, cls); }
   };

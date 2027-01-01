@@ -47,7 +47,7 @@
       '<div class="row gap-8 small" style="margin-bottom:12px">' +
         '<a class="link" href="#/players">' + icons.get("arrowRight", 15) + "كل اللاعبين</a></div>" +
       '<div class="museum-head">' +
-        '<span class="avatar avatar--lg">' + ui.esc(ui.initials(p.name)) + "</span>" +
+        ui.playerBadge(p, "xl") +
         '<div class="grow" style="min-width:0">' +
           '<h1 class="page-head__title">' + ui.esc(p.name) + "</h1>" +
           '<div class="row gap-8 wrap" style="margin-top:6px">' +
@@ -122,8 +122,13 @@
       (others.length
         ? '<section class="section"><div class="card">' +
             '<div class="card__head"><span class="card__title">' + icons.get("swords", 17) + "المواجهات المباشرة</span>" +
-              '<select class="select" style="max-width:220px" data-role="opponent"><option value="">اختر لاعبًا</option>' +
-              others.map(o => '<option value="' + ui.esc(o.id) + '">' + ui.esc(o.name) + "</option>").join("") + "</select></div>" +
+              '<div style="max-width:240px;width:100%">' + ui.dropdown({
+                role: "opponent", name: "opponent", value: "",
+                placeholder: "اختر لاعبًا",
+                options: [{ value: "", label: "اختر لاعبًا", icon: "" }].concat(others.map(o => ({
+                  value: o.id, label: o.name, icon: ui.playerBadge(o, "sm")
+                })))
+              }) + "</div></div>" +
             '<div class="card__body" data-role="h2h"><span class="dim small">اختر لاعبًا لعرض سجل المواجهات بينكما.</span></div>' +
           "</div></section>"
         : "");

@@ -44,7 +44,7 @@
         ? '<div class="hof-hero">' + topThree.map((p, i) =>
             '<a class="podium' + (i === 0 ? " podium--1" : "") + '" href="#/p/' + encodeURIComponent(p.id) + '">' +
               '<span class="podium__rank">' + (i === 0 ? "الأول" : i === 1 ? "الثاني" : "الثالث") + "</span>" +
-              '<span class="avatar avatar--lg">' + ui.esc(ui.initials(p.name)) + "</span>" +
+              ui.playerBadge(p, "xl") +
               '<span class="podium__name">' + ui.esc(p.name) + "</span>" +
               '<span class="podium__value">' + ui.num(p.career.tournamentsWon) + " لقب · " + ui.num(p.career.goals) + " هدف</span>" +
             "</a>").join("") + "</div>"

@@ -2,6 +2,12 @@
    crests.js — خريطة الشعارات المحلية (assets/crests) وأعلام/شعارات المنتخبات
    مصدر التوليد: سكربت التحميل + مراجعة بصرية. المفاتيح = teamId في catalog.js
    ========================================================================== */
+const LEAGUE_LOGOS = {
+  epl: "epl.png", laliga: "laliga.png", seriea: "seriea.png", bundes: "bundes.png",
+  ligue1: "ligue1.png", roshn: "roshn.png", egypt: "egypt.png", mls: "mls.png",
+  liga_pt: "liga_pt.png", eredivi: "eredivi.png", custom: "custom.png"
+};
+
 const CRESTS = {
   "abha": "abha.png",
   "ac_milan": "ac_milan.png",

@@ -122,7 +122,7 @@
 
         '<div class="card"><div class="card__head"><span class="card__title">' + icons.get("info", 17) + "معلومات التطبيق</span></div>" +
           '<div class="card__body">' +
-            '<div class="kv"><span class="kv__k">الإصدار</span><span class="kv__v">2.4.0</span></div>' +
+            '<div class="kv"><span class="kv__k">الإصدار</span><span class="kv__v">2.4.1</span></div>' +
             '<div class="kv"><span class="kv__k">آخر حفظ</span><span class="kv__v">' + ui.ago(db.createdAt) + "</span></div>" +
             '<div class="kv"><span class="kv__k">الترخيص</span><span class="kv__v">استخدام شخصي</span></div>' +
             '<div class="kv"><span class="kv__k">حول الموقع</span><a class="link" href="#/about">صفحة حول الموقع</a></div>' +

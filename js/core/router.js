@@ -66,6 +66,13 @@
       return;
     }
     current = { path: path, params: found.params };
+    if (root.EFTM.ui && root.EFTM.ui.closeDropdowns) root.EFTM.ui.closeDropdowns();
+    // Leaving a page closes any open modal so it can't float over the next route.
+    const modalRoot = document.getElementById("modalRoot");
+    if (modalRoot && modalRoot.children.length) {
+      modalRoot.innerHTML = "";
+      document.body.style.overflow = "";
+    }
     const sharing = path.indexOf("/s/") === 0;
     document.body.classList.toggle("mode-share", sharing);
     if (!sharing && root.EFTM.share) root.EFTM.share.restoreGlobals();

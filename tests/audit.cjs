@@ -148,7 +148,7 @@ async function main() {
   });
   await check('create wizard league: all steps + create', async () => {
     await go('/create');
-    const leagueOptions = await ev('document.querySelector(\'[data-role="league"]\').options.length');
+    const leagueOptions = await ev('document.querySelectorAll(\'[data-role="league"]\').length ? document.querySelector(\'[data-role="league"]\').closest(".dd").querySelectorAll(".dd__opt").length : 0');
     await ev('(()=>{const n=document.querySelector(\'[data-role="name"]\'); n.value="دوري الاختبار"; n.dispatchEvent(new Event("input",{bubbles:true}));})()');
     await clickSel('[data-emblem="crown"]');
     await clickSel('[data-role="next"]');
@@ -198,7 +198,7 @@ async function main() {
     const sels = await ev('document.querySelectorAll("[data-team-for]").length');
     const nextDisabled = await ev('document.querySelector(\'[data-role="next"]\').disabled');
     if (sels) {
-      await ev('(()=>{const s=document.querySelector("[data-team-for]"); const v=Array.from(s.options).find(o=>o.value); s.value=v.value; s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+      await ev('(()=>{const s=document.querySelector("[data-team-for]"); const dd=s.closest(".dd"); const opt=Array.from(dd.querySelectorAll(".dd__opt")).find(o=>o.getAttribute("data-val")); opt.click();})()');
       await sleep(200);
     }
     return { ok: sels >= 1 && nextDisabled === true, detail: JSON.stringify({ sels, nextDisabled }) };
@@ -255,8 +255,8 @@ async function main() {
   await check('tournament add player modal + manage modal', async () => {
     await go('/t/' + ids.six);
     await clickSel('[data-act="add-player"]');
-    const addModal = await ev('!!document.querySelector(".modal select")');
-    const opts = await ev('document.querySelector(".modal select") ? document.querySelector(".modal select").options.length : 0');
+    const addModal = await ev('!!document.querySelector(".modal .dd")');
+    const opts = await ev('document.querySelector(".modal .dd") ? document.querySelectorAll(".modal .dd__opt").length : 0');
     await clickSel('.modal [data-act="cancel"]');
     await clickSel('[data-act="manage"]');
     const manage = await ev('document.querySelectorAll(".modal [data-withdraw]").length');
@@ -312,11 +312,11 @@ async function main() {
     await go('/players');
     const cards = await ev('document.querySelectorAll(".player-card").length');
     await clickSel('[data-act="add"]');
-    const catOpts = await ev('document.querySelector(\'[data-role="catalog"]\').options.length');
-    const teamOpts = await ev('document.querySelector(\'[data-role="team"]\').options.length');
-    await ev('(()=>{const n=document.querySelector(\'[data-role="name"]\'); n.value="لاعب جديد"; n.dispatchEvent(new Event("input",{bubbles:true})); const c=document.querySelector(\'[data-role="catalog"]\'); if(c.options.length>1){c.value=c.options[1].value; c.dispatchEvent(new Event("change",{bubbles:true}));}})()');
-    await sleep(200);
-    const teamOpts2 = await ev('document.querySelector(\'[data-role="team"]\').options.length');
+    const catOpts = await ev('document.querySelector(\'[data-role="catalog"]\').closest(".dd").querySelectorAll(".dd__opt").length');
+    const teamOpts = await ev('document.querySelector(\'[data-role="team"]\').closest(".dd").querySelectorAll(".dd__opt").length');
+    await ev('(()=>{const n=document.querySelector(\'[data-role="name"]\'); n.value="لاعب جديد"; n.dispatchEvent(new Event("input",{bubbles:true})); const dd=document.querySelector(\'[data-role="catalog"]\').closest(".dd"); const opts=dd.querySelectorAll(".dd__opt"); if(opts[1]) opts[1].click();})()');
+    await sleep(250);
+    const teamOpts2 = await ev('document.querySelector(\'[data-role="team"]\').closest(".dd").querySelectorAll(".dd__opt").length');
     await clickSel('.modal [data-act="save"]');
     await sleep(300);
     const cardsAfter = await ev('document.querySelectorAll(".player-card").length');
@@ -328,8 +328,8 @@ async function main() {
   });
   await check('player page: h2h select + result card', async () => {
     await go('/p/' + ids.player);
-    const opts = await ev('document.querySelector(\'[data-role="opponent"]\').options.length');
-    await ev('(()=>{const s=document.querySelector(\'[data-role="opponent"]\'); s.value=s.options[1].value; s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+    const opts = await ev('document.querySelector(\'[data-role="opponent"]\').closest(".dd").querySelectorAll(".dd__opt").length');
+    await ev('(()=>{const dd=document.querySelector(\'[data-role="opponent"]\').closest(".dd"); dd.querySelectorAll(".dd__opt")[1].click();})()');
     await sleep(300);
     const h2h = await ev('document.querySelector(\'[data-role="h2h"]\').innerText.length');
     await clickSel('[data-act="result-card"]');
@@ -385,6 +385,45 @@ async function main() {
     return { ok: txt.indexOf('غير صالح') >= 0, detail: txt.slice(0, 60) };
   });
 
+  await check('custom dropdown: opens, selects, closes, keyboard', async () => {
+    await go('/create');
+    const btn = '.dd__btn';
+    await clickSel(btn);
+    const open = await ev('!!document.querySelector(".dd__menu:not([hidden])")');
+    const opts = await ev('document.querySelectorAll(".dd__menu:not([hidden]) .dd__opt").length');
+    const imgs = await ev('Array.from(document.querySelectorAll(".dd__menu:not([hidden]) .dd__opt img")).filter(i => i.complete && i.naturalWidth > 0).length');
+    await ev('(()=>{const o=document.querySelectorAll(".dd__menu:not([hidden]) .dd__opt"); o[2].click();})()');
+    await sleep(250);
+    const picked = await ev('document.querySelector(\'[data-role="league"]\').value');
+    const closed = await ev('!document.querySelector(".dd__menu:not([hidden])")');
+    const label = await ev('document.querySelector(".dd__label").textContent');
+    await clickSel(btn);
+    await ev('document.querySelector(".dd__btn").focus()');
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+    await sleep(150);
+    const focusedOpt = await ev('!!document.activeElement.closest(".dd__opt")');
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await sleep(200);
+    const afterKey = await ev('document.querySelector(\'[data-role="league"]\').value');
+    await clickSel(btn);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await sleep(150);
+    const escClosed = await ev('!document.querySelector(".dd__menu:not([hidden])")');
+    return { ok: open && opts >= 11 && imgs >= 10 && picked === 'seriea' && closed && label.length > 3 && focusedOpt && afterKey && escClosed, detail: JSON.stringify({ open, opts, imgs, picked, closed, label, focusedOpt, afterKey, escClosed }) };
+  });
+  await check('no broken images on every page', async () => {
+    const pages = ['/', '/tournaments', '/create', '/standings', '/players', '/p/' + ids.player, '/t/' + ids.league, '/halloffame'];
+    const bad = [];
+    for (const h of pages) {
+      await go(h);
+      const broken = await ev('Array.from(document.images).filter(i => i.complete && i.naturalWidth === 0).map(i => i.getAttribute("src"))');
+      if (broken.length) bad.push({ page: h, broken });
+    }
+    return { ok: bad.length === 0, detail: JSON.stringify(bad) };
+  });
   report.scripted = process.env.AUDIT_SKIP_SCRIPTED ? [] : checks;
 
   /* ---------- generic sweep of every visible control ---------- */
@@ -511,7 +550,10 @@ async function main() {
     ['player-modal', '/players', `document.querySelector('[data-act="add"]').click()`],
     ['score-modal', '/t/' + ids.league, `document.querySelector('[data-act="edit"]').click()`],
     ['notif-popover', '/', `document.getElementById('notifBtn').click()`],
-    ['drawer', '/', `document.getElementById('menuBtn').click()`]
+    ['drawer', '/', `document.getElementById('menuBtn').click()`],
+    ['league-dd', '/create', `(()=>{const d=document.querySelector('.dd'); d.scrollIntoView({block:'center'}); d.querySelector('.dd__btn').click();})()`],
+    ['player-dds', '/players', `(()=>{document.querySelector('[data-act="add"]').click(); setTimeout(()=>{const d=document.querySelectorAll('.modal .dd')[0]; d.querySelector('.dd__btn').click();},60);})()`],
+    ['team-dd', '/players', `(()=>{document.querySelector('[data-act="add"]').click(); setTimeout(()=>{const d=document.querySelectorAll('.modal .dd')[1]; d.querySelector('.dd__btn').click();},60);})()`]
   ];
   const only = process.env.AUDIT_VIEWS ? process.env.AUDIT_VIEWS.split(',') : null;
   if (!process.env.AUDIT_SCRIPTED_ONLY) {
