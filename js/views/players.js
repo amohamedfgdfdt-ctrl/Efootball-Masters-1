@@ -118,6 +118,7 @@
         ? '<div class="grid grid--auto">' + list.map(p => {
             const c = p.career || {};
             return '<article class="player-card" data-id="' + ui.esc(p.id) + '">' +
+              '<button class="player-card__del" type="button" data-act="del" aria-label="حذف اللاعب" title="حذف اللاعب">' + icons.get("x", 13) + "</button>" +
               '<div class="player-card__top">' +
                 ui.playerBadge(p, "lg") +
                 '<div class="grow" style="min-width:0"><div class="player-card__name truncate">' + ui.esc(p.name) + "</div>" +
@@ -148,6 +149,26 @@
     rootEl.querySelectorAll('[data-act="edit"]').forEach(b => b.addEventListener("click", () => {
       const id = b.closest("[data-id]").getAttribute("data-id");
       openPlayerModal(getPlayer(id), rerender);
+    }));
+    rootEl.querySelectorAll('[data-act="del"]').forEach(b => b.addEventListener("click", ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const id = b.closest("[data-id]").getAttribute("data-id");
+      const p = getPlayer(id);
+      if (!p) return;
+      const involved = tournamentsInvolvingPlayer(id);
+      ui.confirm({
+        title: "حذف اللاعب",
+        text: 'هل ترغب في حذف اللاعب "' + p.name + '"؟',
+        extra: involved.length
+          ? '<p class="modal__text" style="color:var(--text-3);font-size:var(--fs-13)">مشارك في ' + ui.num(involved.length) + " بطولة — هيتشال منها هو ونتائجه.</p>"
+          : "",
+        confirmText: "حذف", danger: true
+      }).then(ok => {
+        if (!ok) return;
+        if (removePlayerPermanently(id)) ui.toast("تم حذف اللاعب", "success");
+        rerender();
+      });
     }));
     rootEl.querySelectorAll('[data-act="archive"]').forEach(b => b.addEventListener("click", () => {
       const id = b.closest("[data-id]").getAttribute("data-id");

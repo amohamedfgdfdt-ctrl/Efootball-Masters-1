@@ -136,7 +136,7 @@
     wireCloudStatus();
     registerRoutes();
     const versionEl = document.getElementById("appVersion");
-    if (versionEl) versionEl.textContent = "2.4.4";
+    if (versionEl) versionEl.textContent = "2.4.7";
     EFTM.router.start();
     document.addEventListener("keydown", e => {
       if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) {

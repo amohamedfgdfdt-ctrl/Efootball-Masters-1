@@ -57,7 +57,25 @@ function archivePlayer(id) {
   return true;
 }
 
-function deletePlayer(id) { return archivePlayer(id); }
+function removePlayerPermanently(id) {
+  const db = loadDB();
+  const idx = db.players.findIndex(p => p.id === id);
+  if (idx < 0) return false;
+  const player = db.players[idx];
+  db.players.splice(idx, 1);
+  // Keep every tournament consistent: drop him from rosters, groups and matches.
+  (db.tournaments || []).forEach(t => {
+    if (Array.isArray(t.playerIds)) t.playerIds = t.playerIds.filter(x => x !== id);
+    if (t.playerTeams && t.playerTeams[id]) delete t.playerTeams[id];
+    (t.groups || []).forEach(g => { if (Array.isArray(g.playerIds)) g.playerIds = g.playerIds.filter(x => x !== id); });
+    if (Array.isArray(t.matches)) t.matches = t.matches.filter(m => m.homeId !== id && m.awayId !== id);
+  });
+  saveDB();
+  pushNotification("تم حذف اللاعب: " + player.name, "🗑️");
+  return true;
+}
+
+function deletePlayer(id) { return removePlayerPermanently(id); }
 
 function tournamentsInvolvingPlayer(id) {
   return loadDB().tournaments.filter(t => t.playerIds.includes(id));

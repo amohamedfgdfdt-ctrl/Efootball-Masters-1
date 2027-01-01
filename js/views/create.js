@@ -116,6 +116,77 @@
       "</div></div>";
   }
 
+  function catalogOptionsLocal() {
+    const leagueList = (typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || [];
+    const cupList = (typeof CUPS !== "undefined" && CUPS) || root.CUPS || [];
+    return leagueList.map(l => ({ value: l.id, label: l.name, icon: ui.leagueBadge(l.id) }))
+      .concat(cupList.map(c => ({ value: c.id, label: c.name, icon: icons.get("trophy", 17, "dd__ico-svg") })));
+  }
+
+  function museumTakenTeams(cat, selfId) {
+    const out = {};
+    allPlayers().forEach(p => {
+      if (!p.teamId) return;
+      if (selfId && p.id === selfId) return;
+      if (cat && p.teamCatalog && p.teamCatalog !== cat) return;
+      out[p.teamId] = p.name;
+    });
+    return out;
+  }
+
+  function museumTeamOptions(cat, selected, selfId) {
+    const teams = cat ? teamsFor(cat) : [];
+    const tk = museumTakenTeams(cat, selfId);
+    return [{ value: "", label: "بدون فريق", icon: "" }].concat(teams.map(t => ({
+      value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: cat, teamId: t.id, team: t.name }),
+      disabled: !!tk[t.id] && t.id !== selected,
+      meta: tk[t.id] && t.id !== selected ? tk[t.id] : ""
+    })));
+  }
+
+  function openTeamChanger(id, after) {
+    const p = getPlayer(id);
+    if (!p) return;
+    const firstCat = p.teamCatalog || catalogId() || "epl";
+    ui.modal({
+      title: 'تغيير نادي «' + p.name + '»',
+      body: '<div class="stack gap-12">' +
+        '<div class="field"><span class="label">الدوري / المنتخبات</span>' +
+          ui.dropdown({ role: "chCat", name: "chCat", value: firstCat, options: catalogOptionsLocal() }) + "</div>" +
+        '<div class="field"><span class="label">النادي / المنتخب</span>' +
+          '<div data-role="chTeamWrap">' + ui.dropdown({ role: "chTeam", name: "chTeam", value: p.teamId || "", options: museumTeamOptions(firstCat, p.teamId || "", p.id) }) + "</div></div>" +
+        '<p class="hint">التغيير بيتحفظ في ملف اللاعب نفسه، مش في البطولة بس.</p>' +
+      "</div>",
+      footer: '<button class="btn btn--primary" type="button" data-act="save">حفظ</button>' +
+              '<button class="btn btn--ghost" type="button" data-act="cancel">إلغاء</button>',
+      onMount: (el, close) => {
+        const catIn = el.querySelector('[data-role="chCat"]');
+        const wrap = el.querySelector('[data-role="chTeamWrap"]');
+        catIn.addEventListener("change", () => {
+          wrap.innerHTML = ui.dropdown({ role: "chTeam", name: "chTeam", value: "", options: museumTeamOptions(catIn.value, "", p.id) });
+        });
+        el.querySelector('[data-act="cancel"]').addEventListener("click", close);
+        el.querySelector('[data-act="save"]').addEventListener("click", () => {
+          const cat = catIn.value;
+          const tSel = el.querySelector('[data-role="chTeam"]');
+          const teamId = (tSel && tSel.value) || "";
+          const team = teamId ? (teamsFor(cat) || []).find(t => t.id === teamId) : null;
+          const db = loadDB();
+          const rec = db.players.find(x => x.id === id);
+          if (!rec) { close(); return; }
+          rec.team = team ? team.name : "";
+          rec.teamId = teamId || null;
+          rec.teamCatalog = teamId ? cat : null;
+          saveDB();
+          if (teamId && typeof isNationalCatalog === "function" && isNationalCatalog(cat)) S.playerTeams[id] = teamId;
+          ui.toast("تم تغيير النادي", "success");
+          close();
+          if (after) after();
+        });
+      }
+    });
+  }
+
   function stepTwo() {
     const players = allPlayers();
     const catalog = catalogId();
@@ -192,8 +263,10 @@
                           }))
                         })
                       : '<span class="selected-item__team tiny dim truncate">' + ui.esc(p.team || "بدون فريق") + "</span>") +
+                    '<button type="button" class="linkbtn" data-teamchange="' + ui.esc(p.id) + '">تغيير النادي</button>' +
                     "</span>" +
-                    '<button type="button" class="remove" data-remove="' + ui.esc(p.id) + '" aria-label="إزالة">' + icons.get("x", 14) + "</button></div>";
+                    '<button type="button" class="del" data-del="' + ui.esc(p.id) + '" aria-label="حذف اللاعب" title="حذف اللاعب">' + icons.get("trash", 14) + "</button>" +
+                    '<button type="button" class="remove" data-remove="' + ui.esc(p.id) + '" aria-label="إزالة من البطولة" title="إزالة من البطولة">' + icons.get("x", 14) + "</button></div>";
                 }).join("") + "</div>"
               : '<span class="hint">لم تختر أي لاعب بعد.</span>') +
           "</div>" +
@@ -348,6 +421,36 @@
     rootEl.querySelectorAll("[data-remove]").forEach(btn => btn.addEventListener("click", () => {
       S.players = S.players.filter(x => x !== btn.getAttribute("data-remove"));
       render(rootEl);
+    }));
+
+    rootEl.querySelectorAll("[data-teamchange]").forEach(btn => btn.addEventListener("click", ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openTeamChanger(btn.getAttribute("data-teamchange"), () => render(rootEl));
+    }));
+
+    rootEl.querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const id = btn.getAttribute("data-del");
+      const p = getPlayer(id);
+      if (!p) return;
+      const involved = tournamentsInvolvingPlayer(id);
+      ui.confirm({
+        title: "حذف اللاعب",
+        text: 'هل ترغب في حذف اللاعب "' + p.name + '"؟',
+        extra: involved.length
+          ? '<p class="modal__text" style="color:var(--text-3);font-size:var(--fs-13)">مشارك في ' + ui.num(involved.length) + " بطولة — هيتشال منها هو ونتائجه.</p>"
+          : "",
+        confirmText: "حذف", danger: true
+      }).then(ok => {
+        if (!ok) return;
+        removePlayerPermanently(id);
+        S.players = S.players.filter(x => x !== id);
+        if (S.playerTeams) delete S.playerTeams[id];
+        ui.toast("تم حذف اللاعب", "success");
+        render(rootEl);
+      });
     }));
 
     const newName = q('[data-role="newName"]');

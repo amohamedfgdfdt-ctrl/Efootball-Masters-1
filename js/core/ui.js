@@ -439,6 +439,8 @@
       const maxH = Math.min(300, Math.max(140, below >= 170 ? below : above));
       const openUp = below < 170 && above > below;
       menu.style.position = "fixed";
+      // Hard guard: stay above modals even if a stale cached stylesheet says otherwise.
+      menu.style.zIndex = "9999";
       menu.style.width = Math.round(r.width) + "px";
       menu.style.right = Math.round(window.innerWidth - r.right) + "px";
       menu.style.left = "auto";
@@ -449,6 +451,7 @@
       if (sel) menu.scrollTop = Math.max(0, sel.offsetTop - Math.round(menu.clientHeight / 2) + Math.round(sel.offsetHeight / 2));
     } else {
       menu.style.position = "";
+      menu.style.zIndex = "";
       menu.style.width = "";
       menu.style.right = "";
       menu.style.top = "";

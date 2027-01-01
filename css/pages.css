@@ -277,6 +277,13 @@
 .selected-item .remove { margin-inline-start: auto; flex: 0 0 auto; color: var(--text-3); width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; }
 .selected-item .remove:hover { background: var(--red-wash); color: #F0A79C; }
 .selected-item .remove svg { width: 14px; height: 14px; }
+.selected-item .del { margin-inline-start: auto; flex: 0 0 auto; color: var(--text-3); width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.selected-item .del:hover { background: var(--red-wash); color: #F0A79C; }
+.selected-item .del svg { width: 14px; height: 14px; }
+.selected-item .linkbtn { align-self: flex-start; background: none; border: 0; padding: 0; margin-top: 2px; font-family: inherit;
+  font-size: 11px; line-height: 16px; color: var(--gold-light); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.selected-item .linkbtn:hover { color: var(--gold); }
+.selected-item .remove { margin-inline-start: 0; background: none; border: 0; cursor: pointer; }
 
 .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .review-row {
@@ -418,6 +425,11 @@
 }
 .player-card:hover { border-color: var(--line-gold); transform: translateY(-2px); }
 .player-card__top { display: flex; align-items: center; gap: 11px; }
+.player-card { position: relative; }
+.player-card__del { position: absolute; top: 9px; inset-inline-end: 9px; width: 24px; height: 24px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--text-3); cursor: pointer; padding: 0;
+  transition: color .15s, border-color .15s, background .15s; z-index: 2; }
+.player-card__del:hover { color: #ff8a8a; border-color: rgba(255,110,110,.55); background: rgba(255,80,80,.14); }
 .player-card__name { font-size: var(--fs-15); font-weight: 700; }
 .player-card__team { font-size: var(--fs-12); color: var(--text-3); display: flex; align-items: center; gap: 6px; }
 .player-card__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
