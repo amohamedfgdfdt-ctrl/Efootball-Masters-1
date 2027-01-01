@@ -151,6 +151,7 @@
     const existing = Array.from(new Set(ko.map(m => m.round))).sort((a, b) => a - b);
     const lastRound = full ? totalRounds : existing[existing.length - 1];
     const out = [];
+    let prev = null;
     for (let r = 1; r <= lastRound; r++) {
       const ms = ko.filter(m => m.round === r).sort((a, b) => (a.bracketSlot || 0) - (b.bracketSlot || 0));
       const tieIds = [];
@@ -179,13 +180,23 @@
           };
         });
       } else {
+        // Round not created yet: fill it with the winners already known from
+        // the previous round, so a qualifier shows the moment it is decided.
         const count = Math.max(1, Math.round(size / Math.pow(2, r)));
-        ties = Array.from({ length: count }, () => ({
-          home: "—", away: "بانتظار المتأهل", hg: null, ag: null, played: false, bye: false, winner: null
-        }));
+        ties = Array.from({ length: count }, (_, i) => {
+          const a = prev && prev[i * 2] ? prev[i * 2].winner : null;
+          const b = prev && prev[i * 2 + 1] ? prev[i * 2 + 1].winner : null;
+          return {
+            home: a ? nameOf(a) : "—",
+            away: b ? nameOf(b) : "بانتظار المتأهل",
+            hg: null, ag: null, played: false, bye: false, winner: null,
+            homeId: a || null, awayId: b || null
+          };
+        });
       }
       const label = (EFTM.ui && EFTM.ui.roundLabel) ? EFTM.ui.roundLabel(r, size) : ("الدور " + r);
       out.push({ round: r, label: label, ties: ties });
+      prev = ties;
     }
     return out;
   }
