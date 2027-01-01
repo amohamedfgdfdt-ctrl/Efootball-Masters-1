@@ -39,14 +39,16 @@ function makeGroupCode(){
 }
 
 function getFirebaseConfig() {
+  // Cloud sync is opt-in: without a config saved on this device the app stays
+  // fully local and never loads any external script.
   try {
     const raw = localStorage.getItem(FIREBASE_CONFIG_KEY);
     const saved = raw ? JSON.parse(raw) : null;
-    // Never let an old device-local config silently point this build at another Firebase project.
-    return saved && saved.projectId === DEFAULT_FIREBASE_CONFIG.projectId
+    if (!saved || typeof saved !== "object") return null;
+    return saved.projectId === DEFAULT_FIREBASE_CONFIG.projectId
       ? { ...DEFAULT_FIREBASE_CONFIG, ...saved }
-      : { ...DEFAULT_FIREBASE_CONFIG };
-  } catch (e) { return { ...DEFAULT_FIREBASE_CONFIG }; }
+      : saved;
+  } catch (e) { return null; }
 }
 
 function setFirebaseConfig(configObj) {

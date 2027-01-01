@@ -168,9 +168,11 @@
   /* ---------- domain renderers ---------- */
   function compInfo(leagueId) {
     if (!leagueId) return null;
-    const l = (root.LEAGUES || []).find(x => x.id === leagueId);
+    const leagues = (typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || [];
+    const cups = (typeof CUPS !== "undefined" && CUPS) || root.CUPS || [];
+    const l = leagues.find(x => x.id === leagueId);
     if (l) return { id: l.id, name: l.name, kind: "league" };
-    const c = (root.CUPS || []).find(x => x.id === leagueId);
+    const c = cups.find(x => x.id === leagueId);
     if (c) return { id: c.id, name: c.name, kind: "cup" };
     return null;
   }

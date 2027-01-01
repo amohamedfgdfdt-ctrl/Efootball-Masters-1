@@ -11,8 +11,10 @@
 
   function catalogOptions(selected) {
     const list = [];
-    (root.LEAGUES || []).forEach(l => list.push({ id: l.id, name: l.name }));
-    (root.CUPS || []).forEach(c => list.push({ id: c.id, name: c.name }));
+    const leagues = (typeof LEAGUES !== "undefined" && LEAGUES) || root.LEAGUES || [];
+    const cups = (typeof CUPS !== "undefined" && CUPS) || root.CUPS || [];
+    leagues.forEach(l => list.push({ id: l.id, name: l.name }));
+    cups.forEach(c => list.push({ id: c.id, name: c.name }));
     return list.map(x => '<option value="' + ui.esc(x.id) + '"' + (selected === x.id ? " selected" : "") + ">" + ui.esc(x.name) + "</option>").join("");
   }
 

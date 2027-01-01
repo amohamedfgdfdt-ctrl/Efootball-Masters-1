@@ -94,7 +94,7 @@
       }, 220));
     }
 
-    rootEl.addEventListener("click", e => {
+    rootEl.onclick = e => {
       const btn = e.target.closest("[data-act]");
       if (!btn) return;
       const cardEl = btn.closest("[data-id]");
@@ -126,7 +126,7 @@
           EFTM.router.go("/t/" + copy.id);
         }
       }
-    });
+    };
   }
 
   EFTM.views = EFTM.views || {};

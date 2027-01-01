@@ -96,14 +96,24 @@ function makeKoTie(homeId, awayId, round, slot, doubleLeg) {
 }
 
 function generateKnockout(playerIds, doubleLeg) {
-  // simple single-elimination bracket, byes if not power of 2
-  let ids = shuffle(playerIds.slice());
+  // simple single-elimination bracket, byes if not power of 2.
+  // Every bye gets its own tie (one player + a direct pass) so no tie is
+  // ever empty — an empty tie has no winner and stalls the whole bracket.
+  const ids = shuffle(playerIds.filter(id => id && id !== "__BYE__"));
+  if (ids.length < 2) return [];
   let size = 1;
   while (size < ids.length) size *= 2;
-  while (ids.length < size) ids.push(null); // bye
+  const byes = size - ids.length;
+  const ties = size / 2;
+  const slots = new Array(size).fill(null);
+  let pi = 0;
+  for (let t = 0; t < ties; t++) {
+    slots[t * 2] = ids[pi++];
+    if (t >= byes) slots[t * 2 + 1] = ids[pi++];
+  }
   const matches = [];
-  for (let i = 0; i < ids.length; i += 2) {
-    matches.push(...makeKoTie(ids[i], ids[i + 1], 1, i / 2, !!doubleLeg));
+  for (let i = 0; i < size; i += 2) {
+    matches.push(...makeKoTie(slots[i], slots[i + 1], 1, i / 2, !!doubleLeg));
   }
   return matches;
 }

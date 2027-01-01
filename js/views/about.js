@@ -46,7 +46,7 @@
           "</div></div>" +
         '<div class="card"><div class="card__head"><span class="card__title">' + icons.get("info", 17) + "معلومات</span></div>" +
           '<div class="card__body">' +
-            '<div class="kv"><span class="kv__k">الإصدار</span><span class="kv__v">2.3.0</span></div>' +
+            '<div class="kv"><span class="kv__k">الإصدار</span><span class="kv__v">2.4.0</span></div>' +
             '<div class="kv"><span class="kv__k">الهوية</span><span class="kv__v">Midnight Gold</span></div>' +
             '<div class="kv"><span class="kv__k">اللاعبون المسجّلون</span><span class="kv__v">' + ui.num(db.players.length) + "</span></div>" +
             '<div class="kv"><span class="kv__k">البطولات</span><span class="kv__v">' + ui.num(db.tournaments.length) + "</span></div>" +

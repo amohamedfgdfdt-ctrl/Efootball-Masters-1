@@ -62,7 +62,7 @@ function completedTournaments() {
 
 function duplicateTournament(id){
   const source=getTournament(id);if(!source)return null;
-  return createTournament({name:source.name+" (نسخة)",logo:source.logo,type:source.type,leagueId:source.leagueId,customLeagueName:source.customLeagueName,legMode:source.legMode,pointsSystem:JSON.parse(JSON.stringify(source.pointsSystem||{win:3,draw:1,loss:0})),playerIds:source.playerIds.filter(pid=>pid!=="__BYE__"),groupSize:source.groups?.[0]?.playerIds?.length||4,qualifiersPerGroup:source.qualifiersPerGroup||2});
+  return createTournament({name:source.name+" (نسخة)",logo:source.logo,type:source.type,leagueId:source.leagueId,customLeagueName:source.customLeagueName,legMode:source.legMode,pointsSystem:JSON.parse(JSON.stringify(source.pointsSystem||{win:3,draw:1,loss:0})),playerIds:source.playerIds.filter(pid=>pid!=="__BYE__"),playerTeams:source.playerTeams?JSON.parse(JSON.stringify(source.playerTeams)):null,groupSize:source.groups?.[0]?.playerIds?.length||4,qualifiersPerGroup:source.qualifiersPerGroup||2});
 }
 
 function withdrawPlayerFromTournament(tournamentId,playerId){

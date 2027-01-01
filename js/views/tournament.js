@@ -231,7 +231,7 @@
 
   function openManagePlayers(t, after) {
     const rows = t.playerIds.filter(id => id !== "__BYE__").map(id => {
-      const p = playerObj(id);
+      const p = playerObj(id, t);
       const withdrawn = (t.withdrawnPlayerIds || []).includes(id);
       return '<div class="list__row"><span class="avatar avatar--sm">' + ui.esc(ui.initials(p.name)) + "</span>" +
         '<div class="list__main"><div class="list__title">' + ui.esc(p.name) + "</div>" +
