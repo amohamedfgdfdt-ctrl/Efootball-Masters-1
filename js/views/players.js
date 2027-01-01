@@ -16,15 +16,29 @@
       .concat(cups.map(c => ({ value: c.id, label: c.name, icon: icons.get("trophy", 17, "dd__ico-svg") })));
   }
 
-  function teamOptions(catalogId, selected) {
+  function takenTeamIds(catalogId, selfId) {
+    const out = {};
+    allPlayers().forEach(p => {
+      if (!p.teamId) return;
+      if (selfId && p.id === selfId) return;
+      if (catalogId && p.teamCatalog && p.teamCatalog !== catalogId) return;
+      out[p.teamId] = p.name;
+    });
+    return out;
+  }
+
+  function teamOptions(catalogId, selected, selfId) {
     const teams = catalogId ? teamsFor(catalogId) : [];
+    const taken = takenTeamIds(catalogId, selfId);
     return [{ value: "", label: "بدون فريق", icon: "" }].concat(teams.map(t => ({
-      value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalogId, teamId: t.id, team: t.name })
+      value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalogId, teamId: t.id, team: t.name }),
+      disabled: !!taken[t.id] && taken[t.id] !== undefined && t.id !== selected,
+      meta: taken[t.id] && t.id !== selected ? taken[t.id] : ""
     })));
   }
 
-  function teamDropdown(catalogId, selected) {
-    return ui.dropdown({ role: "team", name: "team", value: selected || "", options: teamOptions(catalogId, selected) });
+  function teamDropdown(catalogId, selected, selfId) {
+    return ui.dropdown({ role: "team", name: "team", value: selected || "", options: teamOptions(catalogId, selected, selfId) });
   }
 
   function playerForm(player) {
@@ -37,7 +51,7 @@
         '<div class="field"><span class="label">الفريق من</span>' +
           ui.dropdown({ role: "catalog", name: "catalog", value: catalog, options: catalogOptions(catalog) }) + "</div>" +
         '<div class="field"><span class="label">الفريق</span>' +
-          '<div data-role="teamWrap">' + teamDropdown(catalog, isEdit ? player.teamId : "") + "</div></div>" +
+          '<div data-role="teamWrap">' + teamDropdown(catalog, isEdit ? player.teamId : "", isEdit ? player.id : null) + "</div></div>" +
       "</div></div>";
   }
 
@@ -53,7 +67,7 @@
         const catIn = el.querySelector('[data-role="catalog"]');
         catIn.addEventListener("change", () => {
           const wrap = el.querySelector('[data-role="teamWrap"]');
-          if (wrap) wrap.innerHTML = teamDropdown(catIn.value, "");
+          if (wrap) wrap.innerHTML = teamDropdown(catIn.value, "", isEdit ? player.id : null);
         });
         el.querySelector('[data-act="cancel"]').addEventListener("click", close);
         el.querySelector('[data-act="save"]').addEventListener("click", () => {

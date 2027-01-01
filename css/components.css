@@ -938,7 +938,7 @@ body.mode-share .app-footer { display: none; }
 .dd__chev { flex: 0 0 auto; color: var(--text-3); transition: transform var(--t-fast) var(--ease); }
 .dd__btn[aria-expanded="true"] .dd__chev { transform: rotate(180deg); color: var(--gold); }
 .dd__menu {
-  position: absolute; z-index: 80; inset-inline: 0; top: calc(100% + 6px);
+  position: absolute; z-index: 400; inset-inline: 0; top: calc(100% + 6px);
   max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
   background: #12161D;
   border: 1px solid var(--line-gold);
@@ -958,6 +958,9 @@ body.mode-share .app-footer { display: none; }
 }
 .dd__opt:hover, .dd__opt:focus-visible, .dd__opt.is-active { background: var(--gold-wash); outline: none; }
 .dd__opt.is-selected { color: var(--gold-light); background: var(--gold-wash); }
+.dd__opt.is-disabled, .dd__opt:disabled { opacity: .34; cursor: not-allowed; background: none; color: var(--text-3); }
+.dd__opt.is-disabled:hover, .dd__opt:disabled:hover { background: none; }
+.dd__opt.is-disabled::after, .dd__opt:disabled::after { content: "مستخدم"; margin-inline-start: auto; font-size: 11px; color: var(--text-3); }
 .dd__opt.is-selected::after { content: "✓"; margin-inline-start: auto; color: var(--gold); font-size: 13px; }
 .dd__opt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd__opt-meta { margin-inline-start: auto; color: var(--text-3); font-size: var(--fs-12); }

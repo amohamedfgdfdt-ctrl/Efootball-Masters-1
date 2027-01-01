@@ -120,6 +120,15 @@
     const players = allPlayers();
     const catalog = catalogId();
     const teams = catalog ? teamsFor(catalog) : [];
+    const takenTeams = pid => {
+      const out = {};
+      S.players.forEach(id => {
+        if (pid && id === pid) return;
+        const v = S.playerTeams[id];
+        if (v) { const pl = getPlayer(id); out[v] = pl ? pl.name : ""; }
+      });
+      return out;
+    };
     const selected = S.players.map(id => getPlayer(id)).filter(Boolean);
     return '<div class="wizard__panel">' +
       '<h2 class="wizard__title">لاعبو البطولة</h2>' +
@@ -150,9 +159,13 @@
               ? ui.dropdown({
                   role: "newTeam", name: "newTeam", value: S.newTeam,
                   placeholder: "بدون فريق",
-                  options: [{ value: "", label: "بدون فريق", icon: "" }].concat(teams.map(t => ({
-                    value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalog, teamId: t.id, team: t.name })
-                  })))
+                  options: [{ value: "", label: "بدون فريق", icon: "" }].concat(teams.map(t => {
+                    const tk = takenTeams(null);
+                    return {
+                      value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalog, teamId: t.id, team: t.name }),
+                      disabled: !!tk[t.id], meta: tk[t.id] || ""
+                    };
+                  }))
                 })
               : '<input class="input" type="text" maxlength="32" placeholder="الفريق (اختياري)" value="' + ui.esc(S.newTeam) + '" data-role="newTeamText">') +
             '<button class="btn btn--gold btn--block" type="button" data-role="addPlayer">' + icons.get("plus", 16) + "إضافة واختيار</button>" +
@@ -170,9 +183,13 @@
                           role: "teamFor", name: "teamFor", value: picked, cls: "dd--mini",
                           placeholder: "اختر منتخبًا…",
                           attrs: { "data-team-for": p.id },
-                          options: [{ value: "", label: "اختر منتخبًا…", icon: "" }].concat(teams.map(t => ({
-                            value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalog, teamId: t.id, team: t.name })
-                          })))
+                          options: [{ value: "", label: "اختر منتخبًا…", icon: "" }].concat(teams.map(t => {
+                            const tk = takenTeams(p.id);
+                            return {
+                              value: t.id, label: t.name, icon: ui.teamBadge({ teamCatalog: catalog, teamId: t.id, team: t.name }),
+                              disabled: !!tk[t.id], meta: tk[t.id] || ""
+                            };
+                          }))
                         })
                       : '<span class="selected-item__team tiny dim truncate">' + ui.esc(p.team || "بدون فريق") + "</span>") +
                     "</span>" +

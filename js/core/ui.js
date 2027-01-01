@@ -373,7 +373,8 @@
       value: x.value == null ? "" : String(x.value),
       label: x.label == null ? "" : String(x.label),
       icon: x.icon || "",
-      meta: x.meta || ""
+      meta: x.meta || "",
+      disabled: !!x.disabled
     }));
     const sel = options.find(x => x.value === value) || null;
     const attrs = o.attrs || {};
@@ -388,7 +389,7 @@
       "</button>" +
       '<div class="dd__menu" role="listbox" hidden>' +
         options.map(x =>
-          '<button type="button" class="dd__opt' + (x.value === value ? " is-selected" : "") + '" role="option" aria-selected="' + (x.value === value) + '" data-val="' + esc(x.value) + '">' +
+          '<button type="button" class="dd__opt' + (x.value === value ? " is-selected" : "") + (x.disabled ? " is-disabled" : "") + '" role="option" aria-selected="' + (x.value === value) + '" data-val="' + esc(x.value) + '"' + (x.disabled ? " disabled aria-disabled=\"true\"" : "") + '>' +
             '<span class="dd__ico">' + x.icon + '</span><span class="dd__opt-label">' + esc(x.label) + '</span>' +
             (x.meta ? '<span class="dd__opt-meta">' + esc(x.meta) + "</span>" : "") +
           "</button>").join("") +
@@ -468,6 +469,7 @@
 
   document.addEventListener("click", e => {
     const opt = e.target.closest(".dd__opt");
+    if (opt && opt.disabled) return;
     if (opt) {
       const menuEl = opt.closest(".dd__menu");
       const dd = opt.closest(".dd") || (menuEl && menuEl._dd);
